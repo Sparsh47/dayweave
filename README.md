@@ -39,11 +39,20 @@ PostgreSQL stores data in the named `dayweave_data` volume. Use `docker compose 
 
 ## A day in Dayweave
 
+![The Dayweave overview showing five time blocks, a habit check-in list, and the current book.](docs/images/overview.png)
+
 - **Plan a block.** In **Quick add → Timetable block**, choose a start and duration or keep the task flexible. Add a recurrence and an optional habit or book. The timetable shows the active countdown and marks elapsed, unchecked blocks as skipped after your chosen grace period. You can complete a past block, add a reason, reuse a day template, or run a focus timer.
 - **Record what you practiced.** Click a habit cell to check it off. Open its journal to write a dated entry with formatted text, images, code, and linked items. The grid follows the actual month length and includes streaks, completion rates, daily activity, category filters, and journal search.
 - **Turn reading into a map.** Add a book and structure its notes with headings. A Summary block supplies the map node's description, with the opening paragraph or list item as a fallback. Switch between notes, map, and split views. Click a node to focus its heading, move nodes, collapse branches, or export the map as SVG or PNG.
 - **Follow a connection.** Type `[[` in a rich-text editor to find an item. Use `/` to insert a heading, summary, list, image, or code block. The Linked Items picker works alongside the editor, and Backlinks shows incoming references. **⌘K / Ctrl+K** searches across the workspace.
 - **Set your rhythm.** Settings controls themes and accent, typography, motion, density, visible modules, dashboard widgets, time format, waking hours, slot length, and optional habit completion from the timetable.
+
+<details>
+<summary>See a book and its live heading map</summary>
+
+![Reading notes and their linked heading map in split view.](docs/images/reading-map.png)
+
+</details>
 
 ## Export or restore
 
