@@ -61,16 +61,21 @@ export async function verifyLogin(email: string, password: string) {
   return (await compare(password, user.passwordHash)) ? user : null;
 }
 
+function requestProtocol(request: Request) {
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0].trim();
+  return forwarded === "https" || forwarded === "http" ? forwarded + ":" : new URL(request.url).protocol;
+}
+
 export function sameOrigin(request: Request) {
   if (request.headers.get("sec-fetch-site") === "cross-site") return false;
   const origin = request.headers.get("origin");
-  if (!origin) return true; // CLI requests have no browser origin or ambient cookies.
+  if (!origin) return true; // Also support API clients that omit Origin.
   try {
     const canonical = process.env.APP_URL;
     if (canonical) return origin === new URL(canonical).origin;
     const source = new URL(origin);
     const host = request.headers.get("host") ?? new URL(request.url).host;
-    return (source.protocol === "http:" || source.protocol === "https:") && source.host === host;
+    return source.protocol === requestProtocol(request) && source.host === host;
   } catch {
     return false;
   }
@@ -89,7 +94,7 @@ export async function startSession(userId: string, request: Request) {
   ]);
   const secure = process.env.APP_URL
     ? new URL(process.env.APP_URL).protocol === "https:"
-    : new URL(request.url).protocol === "https:" || request.headers.get("x-forwarded-proto")?.split(",")[0].trim() === "https";
+    : requestProtocol(request) === "https:";
   jar.set(cookieName, token, { httpOnly: true, sameSite: "lax", secure, path: "/", expires: expiresAt });
 }
 
