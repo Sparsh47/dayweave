@@ -21,7 +21,7 @@ export function validatePushEndpoint(value: unknown): string {
     host === "updates.push.services.mozilla.com" ||
     host.endsWith(".push.apple.com") ||
     host.endsWith(".notify.windows.com");
-  if (!supported || url.protocol !== "https:" || url.port || url.username || url.password || url.hash || url.pathname === "/") {
+  if (!supported || url.protocol !== "https:" || url.port || url.username || url.password || url.hash || url.pathname === "/" || url.href.length > 2048) {
     throw new Error("This endpoint is not a supported browser push service.");
   }
   return url.href;

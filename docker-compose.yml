@@ -16,6 +16,7 @@ services:
 
   app:
     build: .
+    image: dayweave-app:local
     restart: unless-stopped
     depends_on:
       db:
@@ -24,9 +25,20 @@ services:
       DATABASE_URL: postgresql://dayweave:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/dayweave
       SINGLE_USER_MODE: ${SINGLE_USER_MODE:-false}
       BACKUP_MAX_BYTES: ${BACKUP_MAX_BYTES:-134217728}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       APP_URL: ${APP_URL:-}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000"
+
+  reminders:
+    image: dayweave-app:local
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DATABASE_URL: postgresql://dayweave:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/dayweave
+    command: ["node", "scripts/reminder-worker.cjs"]
 
 volumes:
   dayweave_data:
