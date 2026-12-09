@@ -1,0 +1,194 @@
+import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
+import { db } from "@/lib/db";
+import { syncInlineLinks } from "@/features/links/server";
+import {
+  normalizeHeadings,
+  outline,
+  plainText,
+  type DocNode,
+  type Layout,
+} from "./document";
+
+const statuses = new Set(["Reading", "Completed", "Queued"]);
+const json = (value: unknown) => value as Prisma.InputJsonValue;
+
+function metadata(payload: Record<string, unknown>) {
+  const title = String(payload.title || "").trim();
+  if (!title || title.length > 300)
+    throw new Error("Enter a book title of up to 300 characters.");
+  const author = String(payload.author || "")
+    .trim()
+    .slice(0, 300);
+  const status = String(payload.status || "Reading");
+  if (!statuses.has(status)) throw new Error("Choose a reading status.");
+  const progress = Number(payload.progress ?? 0);
+  if (!Number.isInteger(progress) || progress < 0 || progress > 100)
+    throw new Error("Progress must be from 0 to 100.");
+  const cover = String(payload.cover || "").trim() || null;
+  if (
+    cover &&
+    !/^https?:\/\//i.test(cover) &&
+    !/^data:image\/(png|jpeg|webp|gif);base64,[a-z\d+/=]+$/i.test(cover)
+  ) {
+    throw new Error("Choose an image file or an http(s) cover address.");
+  }
+  const tags = Array.isArray(payload.tags)
+    ? [
+        ...new Set(
+          payload.tags
+            .map((t) => String(t).trim().slice(0, 80))
+            .filter(Boolean),
+        ),
+      ].slice(0, 30)
+    : [];
+  return { title, author, status, progress, cover, tags };
+}
+
+function readLayout(input: Layout, valid: Set<string>): Layout {
+  const positions: NonNullable<Layout["positions"]> = {};
+  for (const [id, pos] of Object.entries(input.positions || {})) {
+    if (valid.has(id) && Number.isFinite(pos?.x) && Number.isFinite(pos?.y))
+      positions[id] = { x: pos.x, y: pos.y };
+  }
+  return {
+    direction: input.direction === "LR" ? "LR" : "TB",
+    positions,
+    collapsed: [
+      ...new Set(
+        Array.isArray(input.collapsed)
+          ? input.collapsed.filter((id) => valid.has(id))
+          : [],
+      ),
+    ],
+  };
+}
+
+export async function bookAction(
+  userId: string,
+  action: string,
+  payload: Record<string, any>,
+) {
+  if (action === "book.create") {
+    const values = metadata(payload);
+    return db.$transaction(async (tx) => {
+      const entity = await tx.entity.create({
+        data: {
+          userId,
+          kind: "book",
+          title: values.title,
+          summary: [values.author, ...values.tags].join(" "),
+        },
+      });
+      return tx.book.create({ data: { id: entity.id, userId, ...values } });
+    });
+  }
+  const id = String(payload.id || "");
+  return db.$transaction(
+    async (tx) => {
+      // Serialize document/graph edits with metadata changes so that search and graph indexes agree.
+      const owned = await tx.$queryRaw<
+        { id: string }[]
+      >`SELECT "id" FROM "Book" WHERE "id"=${id} AND "userId"=${userId} FOR UPDATE`;
+      if (!owned.length) throw new Error("Book not found.");
+      const book = await tx.book.findUniqueOrThrow({ where: { id } });
+      if (action === "book.update") {
+        const values = metadata({ ...book, ...payload });
+        await tx.entity.update({
+          where: { id },
+          data: {
+            title: values.title,
+            summary: [
+              values.author,
+              ...values.tags,
+              plainText(book.notes as DocNode),
+            ].join(" "),
+          },
+        });
+        return tx.book.update({ where: { id }, data: values });
+      }
+      const existing = await tx.bookHeading.findMany({
+        where: { userId, bookId: id },
+        select: { id: true },
+      });
+      if (action === "book.delete") {
+        await tx.entity.deleteMany({
+          where: { userId, id: { in: existing.map((h) => h.id) } },
+        });
+        return tx.entity.delete({ where: { id } });
+      }
+      if (action === "book.layout") {
+        return tx.book.update({
+          where: { id },
+          data: {
+            layout: json(
+              readLayout(
+                payload.layout || {},
+                new Set(existing.map((h) => h.id)),
+              ),
+            ),
+          },
+        });
+      }
+      if (action !== "book.notes") throw new Error("Unknown book action.");
+      if (
+        payload.notes?.type !== "doc" ||
+        !Array.isArray(payload.notes.content)
+      )
+        throw new Error("Invalid notes document.");
+      const doc = normalizeHeadings(payload.notes, randomUUID);
+      const items = outline(doc);
+      const keep = new Set(items.map((h) => h.id));
+      const oldIds = new Set(existing.map((h) => h.id));
+      const removed = existing.filter((h) => !keep.has(h.id)).map((h) => h.id);
+      // Insert all identities before reconciling inline links (including forward references).
+      for (const item of items) {
+        const search = {
+          title: item.title,
+          summary: plainText({ type: "doc", content: item.blocks }),
+        };
+        if (!oldIds.has(item.id)) {
+          await tx.entity.create({
+            data: { id: item.id, userId, kind: "heading", ...search },
+          });
+        } else {
+          await tx.entity.update({ where: { id: item.id }, data: search });
+        }
+        const fields = {
+          title: item.title,
+          summary: item.summary,
+          level: item.level,
+          parentId: item.parentId,
+          position: item.position,
+        };
+        await tx.bookHeading.upsert({
+          where: { id: item.id },
+          create: { id: item.id, userId, bookId: id, ...fields },
+          update: fields,
+        });
+      }
+      if (removed.length)
+        await tx.entity.deleteMany({ where: { userId, id: { in: removed } } });
+      await syncInlineLinks(tx, userId, id, doc);
+      for (const item of items)
+        await syncInlineLinks(tx, userId, item.id, {
+          type: "doc",
+          content: item.blocks,
+        });
+      await tx.entity.update({
+        where: { id },
+        data: {
+          summary: [book.author, ...book.tags, plainText(doc)].join(" "),
+        },
+      });
+      return tx.book.update({
+        where: { id },
+        data: {
+          notes: json(doc),
+          layout: json(readLayout(book.layout as Layout, keep)),
+        },
+      });
+    },
+    { timeout: 30000 },
+  );
+}
