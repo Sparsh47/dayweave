@@ -378,6 +378,11 @@ textarea {
 .primary-button:hover {
   filter: brightness(0.94);
 }
+.logout-button {
+  min-height: 44px;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
 .quick-add {
   position: relative;
 }
@@ -1297,6 +1302,10 @@ textarea {
   }
 }
 @media (max-width: 395px) {
+  .logout-button svg,
+  .quick-add > button svg:last-child {
+    display: none;
+  }
   .hero-content p {
     max-width: 175px;
   }

@@ -47,6 +47,7 @@ function WorkspaceShell() {
     [mobile, setMobile] = useState(false),
     [search, setSearch] = useState(false),
     [add, setAdd] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const addRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setCollapsed(localStorage.getItem("dayweave:sidebar") === "collapsed");
@@ -97,6 +98,25 @@ function WorkspaceShell() {
       </button>
     );
   }
+  async function logOut() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      const owner = data.entities[0]?.userId || email;
+      const endpoint = await logoutEndpoint(owner).catch(() => undefined);
+      const response = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout", endpoint }),
+      });
+      if (!response.ok) throw new Error();
+      await forgetSignedOutDevice(owner).catch(() => {});
+      window.location.replace("/");
+    } catch {
+      setLoggingOut(false);
+      notify("Could not log out. Try again.");
+    }
+  }
   const identity = local ? "Local owner" : email.split("@")[0];
   return (
     <div
@@ -146,22 +166,8 @@ function WorkspaceShell() {
             <button
               aria-label="Sign out"
               title="Sign out"
-              onClick={async () => {
-                try {
-                  const owner = data.entities[0]?.userId || email;
-                  const endpoint = await logoutEndpoint(owner).catch(() => undefined);
-                  const r = await fetch("/api/auth", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ action: "logout", endpoint }),
-                  });
-                  if (!r.ok) throw new Error();
-                  await forgetSignedOutDevice(owner).catch(() => {});
-                  location.assign("/");
-                } catch {
-                  notify("Could not sign out. Try again.");
-                }
-              }}
+              disabled={loggingOut}
+              onClick={logOut}
             >
               <LogOut size={15} />
             </button>
@@ -228,6 +234,13 @@ function WorkspaceShell() {
                 </div>
               )}
             </div>
+            {!local && (
+              <Button type="button" variant="text" className="logout-button"
+                onClick={logOut} disabled={loggingOut} aria-busy={loggingOut}>
+                <LogOut size={15} aria-hidden="true" />
+                Log out
+              </Button>
+            )}
           </div>
         </header>
         <main id="main-content" className="main-content">
