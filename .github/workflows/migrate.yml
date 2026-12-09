@@ -1,0 +1,25 @@
+name: Migrate Dayweave database
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: dayweave-production-migration
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Apply migrations and verify database status
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+        run: |
+          test -n "$DATABASE_URL"
+          ./node_modules/.bin/prisma migrate deploy
+          ./node_modules/.bin/prisma migrate status
