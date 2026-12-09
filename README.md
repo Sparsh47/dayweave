@@ -32,6 +32,7 @@ Open **[localhost:3000](http://localhost:3000)** and create the owner account. T
 | `APP_PORT` | Published web port, default `3000`. |
 | `SINGLE_USER_MODE` | Default `false` uses an owner password and HTTP-only sessions. Set to `true` for a trusted local network where every visitor may access the same workspace. |
 | `APP_URL` | Public origin when using a reverse proxy, for example `https://journal.example.org`. Use HTTPS for remote access. |
+| `BACKUP_MAX_BYTES` | Maximum backup restore size in bytes. Defaults to 128 MiB. |
 | `DATABASE_URL` | PostgreSQL connection for development outside Docker. Compose supplies the app container's connection internally. |
 
 PostgreSQL stores data in the named `dayweave_data` volume. Use `docker compose stop` to pause both services and `docker compose start` to resume. To update, export a backup, run `git pull --ff-only`, then rerun `docker compose up -d --build`.

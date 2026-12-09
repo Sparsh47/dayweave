@@ -4,10 +4,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-cert
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
-FROM base AS build
+FROM base AS deps
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 RUN npm ci
+
+FROM deps AS build
 COPY . .
 RUN npm run build && npm prune --omit=dev
 
