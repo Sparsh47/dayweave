@@ -37,6 +37,25 @@ Open **[localhost:3000](http://localhost:3000)** and create the owner account. T
 
 PostgreSQL stores data in the named `dayweave_data` volume. Use `docker compose stop` to pause both services and `docker compose start` to resume. To update, export a backup, run `git pull --ff-only`, then rerun `docker compose up -d --build`.
 
+## Install Dayweave and turn on reminders
+
+Open your Dayweave HTTPS address and sign in on each device.
+
+| Device | Install |
+| --- | --- |
+| Mac | In Safari on macOS Sonoma or later, use **File → Add to Dock**. In Chrome or Edge, use the install option in the address bar or browser menu. |
+| iPhone or iPad | On iOS/iPadOS 16.4 or later, open Dayweave in Safari, choose **Share → Add to Home Screen**, then launch it from the new icon. If offered, select **Open as Web App**. |
+| Android | Open Dayweave in a supported browser such as Chrome and choose **Install app** or **Add to Home screen**. |
+
+In the installed app, open **Settings → App & reminders → Enable reminders** and allow notifications. Repeat on each device you want notified. A scheduled 9:00 task is due for a reminder at 8:50 in the device's timetable timezone. This includes recurring blocks and tasks just after midnight. Completed and flexible tasks are skipped. Tap a reminder to open its timetable entry.
+
+Web Push works while the app is closed. The scheduler checks every minute, and delivery time also depends on your network, browser, and OS notification or Focus settings. The app refreshes the device timezone when you reopen it. The offline launch screen lets you retry when connectivity returns. Viewing or changing workspace data requires a connection.
+
+### Running the reminder scheduler
+
+- **Docker Compose** starts the reminder worker alongside the app. Serve the app over HTTPS for other devices. The server creates and stores its Web Push signing keys in PostgreSQL. Back up the database volume to preserve those keys and subscriptions. Portable workspace exports omit device credentials. Set the optional `VAPID_SUBJECT` to a contact HTTPS URL or `mailto:` address.
+- **This repository's Vercel + Supabase deployment** uses Supabase Cron and `pg_net` to call the production dispatch endpoint each minute when subscriptions exist. After deploying the app and applying Prisma migrations, the **Supabase reminder scheduler** Actions workflow supports **enable** and **status**. It uses the existing `MIGRATION_DATABASE_URL` repository secret. A successful enable verifies an authenticated HTTP callback. The workflow and SQL pin the production hostname. Forks must replace that hostname and use their own database before enabling. Vercel Cron is unnecessary.
+
 ## A day in Dayweave
 
 ![The Dayweave overview showing five time blocks, a habit check-in list, and the current book.](docs/images/overview.png)

@@ -1,0 +1,38 @@
+name: Supabase reminder scheduler
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Enable the every-minute schedule or inspect its recent HTTP results
+        type: choice
+        default: status
+        options: [status, enable]
+permissions:
+  contents: read
+concurrency: dayweave-production-migration
+jobs:
+  scheduler:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify deployed reminder route
+        if: inputs.operation == 'enable'
+        run: |
+          # An unauthenticated POST must reach the route directly, before pg_net gets a signature.
+          status=$(curl --silent --show-error --proto '=https' --max-time 25 \
+            -X POST -H 'Content-Type: application/json' --data '{}' -o /dev/null -w '%{http_code}' \
+            https://dayweave-nine.vercel.app/api/reminders/dispatch)
+          if [ "$status" != 401 ]; then echo "Expected HTTP 401 from the deployed reminder route, received $status."; exit 1; fi
+      - name: Enable schedule and verify authenticated dispatch
+        if: inputs.operation == 'enable'
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+        run: node scripts/with-migration-database.mjs psql -X --no-password -f scripts/supabase/enable-reminders.sql
+      - name: Report schedule and recent dispatch results
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+        run: node scripts/with-migration-database.mjs psql -X --no-password -f scripts/supabase/reminder-status.sql
