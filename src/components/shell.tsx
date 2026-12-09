@@ -22,6 +22,8 @@ import {
 import type { View } from "@/lib/workspace-data";
 import { useWorkspace } from "./workspace";
 import { Button } from "./ui/button";
+import {DeviceProvider} from "@/features/settings/DeviceSettings";
+import {forgetSignedOutDevice, logoutEndpoint} from "@/features/settings/device-reminders";
 import SidebarCalendar from "./sidebar-calendar";
 import Dashboard from "./dashboard";
 import CommandPalette from "./command-palette";
@@ -37,6 +39,9 @@ const nav = [
   { id: "settings", name: "Settings", icon: Settings2 },
 ] as const;
 export default function Shell() {
+  return <DeviceProvider><WorkspaceShell /></DeviceProvider>;
+}
+function WorkspaceShell() {
   const { view, navigate, data, email, local, notify } = useWorkspace();
   const [collapsed, setCollapsed] = useState(false),
     [mobile, setMobile] = useState(false),
@@ -143,12 +148,15 @@ export default function Shell() {
               title="Sign out"
               onClick={async () => {
                 try {
+                  const owner = data.entities[0]?.userId || email;
+                  const endpoint = await logoutEndpoint(owner).catch(() => undefined);
                   const r = await fetch("/api/auth", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ action: "logout" }),
+                    body: JSON.stringify({ action: "logout", endpoint }),
                   });
                   if (!r.ok) throw new Error();
+                  await forgetSignedOutDevice(owner).catch(() => {});
                   location.assign("/");
                 } catch {
                   notify("Could not sign out. Try again.");

@@ -4,6 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import {
   ArchiveRestore,
   CalendarDays,
+  Bell,
   Check,
   ChevronDown,
   Download,
@@ -20,11 +21,13 @@ import { useWorkspace } from "@/components/workspace";
 import { formatClock } from "@/features/timetable/engine";
 import type { Preferences } from "@/lib/preferences";
 import "./settings.css";
+import DeviceSettings from "./DeviceSettings";
 
 const sections = [
   { key: "appearance", label: "Appearance", icon: Palette },
   { key: "workspace", label: "Workspace", icon: LayoutDashboard },
   { key: "schedule", label: "Schedule", icon: CalendarDays },
+  { key: "device", label: "App & reminders", icon: Bell },
   { key: "backup", label: "Backup & restore", icon: ArchiveRestore },
 ] as const;
 const themes = [
@@ -535,6 +538,7 @@ export default function Settings() {
           </Panel>
         </>
       )}
+      {section === "device" && <DeviceSettings />}
       {section === "backup" && <Backup />}
     </section>
   );

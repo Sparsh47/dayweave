@@ -396,3 +396,7 @@
 [data-motion="reduced"] .dw-pref-switch span {
   transition: none;
 }
+
+.dw-device-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.dw-device-actions button:disabled { opacity: .55; cursor: default; }
+.dw-device-status { margin: 0; padding: .4rem 0 1.05rem; color: var(--muted); font-size: .825rem; line-height: 1.5; }

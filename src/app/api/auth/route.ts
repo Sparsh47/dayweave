@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import {
-  endSession, localMode, registerOwner, sameOrigin, setupAvailable, startSession, verifyLogin,
+  currentUser, endSession, localMode, registerOwner, sameOrigin, setupAvailable, startSession, verifyLogin,
 } from "@/lib/auth";
+
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,11 @@ export async function POST(request: Request) {
   const input = await request.json().catch(() => null);
   if (!input || typeof input !== "object") return error("Send a valid account request.", 400);
   if (input.action === "logout") {
+    // The endpoint belongs to this browser. Other devices keep their own reminders.
+    if (typeof input.endpoint === "string" && input.endpoint.length <= 4096) {
+      const owner = await currentUser();
+      if (owner) await db.pushSubscription.deleteMany({ where: { userId: owner.id, endpoint: input.endpoint } });
+    }
     await endSession();
     return NextResponse.json({ ok: true });
   }
