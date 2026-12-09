@@ -64,3 +64,13 @@ test("outline uses the nearest ancestor, explicit summary and first bullet fallb
     ],
   );
 });
+
+test("chapter and page counts determine reading percentage and completion", async () => {
+  const { trackedReading, validateCounts } = await import("../src/features/books/progress");
+  assert.deepEqual(trackedReading(0, 10, "Queued"), { progress: 0, status: "Queued" });
+  assert.deepEqual(trackedReading(3, 10, "Queued"), { progress: 30, status: "Reading" });
+  assert.deepEqual(trackedReading(999, 1000, "Completed"), { progress: 99, status: "Reading" });
+  assert.deepEqual(trackedReading(1000, 1000, "Reading"), { progress: 100, status: "Completed" });
+  for (const [readingCompleted, readingTotal] of [[-1, 10], [4, 3], [1.5, 10], [1, null], [0, 0]] as const)
+    assert.throws(() => validateCounts({ readingUnit: "pages", readingTotal, readingCompleted }));
+});

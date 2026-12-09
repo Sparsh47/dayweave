@@ -2,6 +2,8 @@ import type { Prisma } from "@prisma/client";
 import { readPreferences } from "@/lib/preferences";
 import { recurrenceLabels, validDateKey } from "@/features/timetable/engine";
 
+import { trackedReading, validateCounts } from "@/features/books/progress";
+
 export class InvalidBackup extends Error {}
 const invalid = (message: string): never => {
   throw new InvalidBackup(message);
@@ -154,6 +156,9 @@ const tables = {
     cover: nullable(string),
     status: string,
     progress: number,
+    readingUnit: (v: unknown) => v === undefined ? "chapters" : string(v),
+    readingTotal: (v: unknown) => v === undefined || v === null ? null : number(v),
+    readingCompleted: (v: unknown) => v === undefined ? 0 : number(v),
     tags: stringList,
     notes: doc,
     layout: graphLayout,
@@ -246,6 +251,15 @@ export function readBackup(value: unknown) {
     readPreferences(data.settings);
   } catch {
     return invalid("Invalid workspace schedule preferences.");
+  }
+  for (const book of data.books) {
+    try {
+      validateCounts(book);
+    } catch (error) {
+      return invalid(error instanceof Error ? error.message : "Invalid reading counts.");
+    }
+    if (book.readingTotal !== null)
+      Object.assign(book, trackedReading(book.readingCompleted, book.readingTotal, book.status));
   }
   const entities = new Map(data.entities.map((row) => [row.id, row]));
   const concreteIds = new Set<string>();

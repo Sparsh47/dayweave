@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { parseISO, subDays } from "date-fns";
 import type { Prisma } from "@prisma/client";
+import { trackedReading } from "@/features/books/progress";
 import { normalizeHeadings, outline, plainText, type DocNode } from "@/features/books/document";
 import { dateKey, validDate } from "@/features/habits/calendar";
 import { ensureDateEntity, setHabitCompletion } from "@/features/habits/server";
@@ -56,7 +57,7 @@ export async function addSampleDay(userId: string, date: string) {
       paragraph("For a week, draw one shape found outdoors. Put the drawings side by side on Sunday."),
     ] }, randomUUID);
     const book = await tx.entity.create({ data: { userId, kind: "book", title, summary: author + " " + plainText(notes) } });
-    await tx.book.create({ data: { id: book.id, userId, title, author, progress: 38, tags: ["Attention", "Creativity"], notes: json(notes) } });
+    await tx.book.create({ data: { id: book.id, userId, title, author, readingUnit: "pages", readingCompleted: 96, readingTotal: 256, ...trackedReading(96, 256, "Reading"), tags: ["Attention", "Creativity"], notes: json(notes) } });
     const headings = outline(notes);
     for (const { id, title, level, parentId, position, summary } of headings) {
       await tx.entity.create({ data: { id, userId, title, kind: "heading", summary } });

@@ -68,3 +68,20 @@ test("restore rejects missing destinations and malformed civil dates", () => {
   badDate.workspace.entities[0].date = "2023-02-29";
   assert.throws(() => readBackup(badDate), /calendar date/);
 });
+
+test("restore preserves old reading percentages and recalculates tracked books from counts", () => {
+  const source = backup();
+  const book = { id: "book", title: "Reading log", author: "", status: "Reading", progress: 37,
+    cover: null, tags: [], notes: { type: "doc", content: [] }, layout: {}, createdAt: timestamp, updatedAt: timestamp };
+  const workspace = { ...source.workspace, books: [book], entities: [...source.workspace.entities,
+    { id: book.id, kind: "book", title: book.title, summary: "", date: null, createdAt: timestamp, updatedAt: timestamp }] };
+  function restore(fields: Record<string, unknown>) {
+    return readBackup({ ...source, workspace: { ...workspace, books: [{ ...book, ...fields }] } }).books[0];
+  }
+  assert.equal(restore({}).progress, 37);
+  assert.equal(restore({}).readingTotal, null);
+  const tracked = restore({ readingTotal: 300, readingCompleted: 300, readingUnit: "pages" });
+  assert.equal(tracked.progress, 100);
+  assert.equal(tracked.status, "Completed");
+  assert.throws(() => restore({ readingTotal: 3, readingCompleted: 4 }), /between zero and the total/);
+});

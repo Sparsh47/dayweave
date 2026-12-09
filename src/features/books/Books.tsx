@@ -36,6 +36,7 @@ import RichEditor from "@/components/rich-editor";
 import LinkedItems from "@/components/linked-items";
 import type { WorkspaceData } from "@/lib/workspace-data";
 import { emptyDoc, outline, type DocNode, type Layout } from "./document";
+import { maxReadingTotal, readingLabel, sameCounts, trackedReading, type ReadingCounts, type ReadingUnit } from "./progress";
 import "./books.css";
 
 const Flowchart = dynamic(() => import("./Flowchart"), {
@@ -44,7 +45,7 @@ const Flowchart = dynamic(() => import("./Flowchart"), {
 });
 
 type Status = "Reading" | "Completed" | "Queued";
-interface Book {
+interface Book extends ReadingCounts {
   id: string;
   title: string;
   author: string;
@@ -149,12 +150,24 @@ function Cover({
   );
 }
 
+function originalCounts({ readingUnit, readingTotal, readingCompleted }: ReadingCounts): ReadingCounts {
+  return { readingUnit, readingTotal, readingCompleted };
+}
+
 function BookForm({ book, onClose }: { book?: Book; onClose: () => void }) {
-  const { mutate, navigate } = useWorkspace();
+  const { mutate, navigate, refresh } = useWorkspace();
   const [title, setTitle] = useState(book?.title || ""),
     [author, setAuthor] = useState(book?.author || "");
-  const [status, setStatus] = useState<Status>(book?.status || "Reading"),
-    [progress, setProgress] = useState(book?.progress || 0);
+  const [status, setStatus] = useState<Status>(book?.status || "Reading");
+  const [unit, setUnit] = useState<ReadingUnit>(book?.readingUnit === "pages" ? "pages" : "chapters");
+  const [totalText, setTotalText] = useState(book?.readingTotal?.toString() ?? "");
+  const [readText, setReadText] = useState(
+    book && book.readingTotal === null && book.progress > 0 ? "" : String(book?.readingCompleted ?? 0),
+  );
+  const total = totalText === "" ? null : Number(totalText);
+  const read = Number(readText);
+  const calculated = total && readText !== "" && read <= total ? trackedReading(read, total, status) : null;
+  const counts = { readingUnit: unit, readingTotal: total, readingCompleted: total === null ? 0 : read };
   const [tags, setTags] = useState((book?.tags || []).join(", ")),
     [cover, setCover] = useState(book?.cover || "");
   const [pending, setPending] = useState(false),
@@ -171,7 +184,10 @@ function BookForm({ book, onClose }: { book?: Book; onClose: () => void }) {
         title,
         author,
         status,
-        progress,
+        ...(!book || !sameCounts(book, counts) ? {
+          reading: counts,
+          previousReading: book && originalCounts(book),
+        } : {}),
         tags: tags
           .split(",")
           .map((s) => s.trim())
@@ -181,6 +197,7 @@ function BookForm({ book, onClose }: { book?: Book; onClose: () => void }) {
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save this book.");
+      void refresh().catch(() => {});
     } finally {
       setPending(false);
     }
@@ -234,28 +251,45 @@ function BookForm({ book, onClose }: { book?: Book; onClose: () => void }) {
             </label>
             <div className="bk-form-row">
               <label>
+                Track reading by
+                <select value={unit} onChange={(e) => {
+                  setUnit(e.target.value as ReadingUnit);
+                  setTotalText("");
+                  setReadText(book?.readingCompleted ? "" : "0");
+                }}>
+                  <option value="chapters">Chapters</option>
+                  <option value="pages">Pages</option>
+                </select>
+              </label>
+              <label>
+                Total {unit}
+                <input type="number" min="1" max={maxReadingTotal} step="1"
+                  required={!book || book.readingTotal !== null} value={totalText}
+                  onChange={(e) => setTotalText(e.target.value)} />
+              </label>
+            </div>
+            <div className="bk-form-row">
+              <label>
+                {unit === "chapters" ? "Chapters read" : "Pages read"}
+                <input type="number" min="0" max={total ?? undefined} step="1"
+                  disabled={total === null} required={total !== null} value={readText}
+                  onChange={(e) => setReadText(e.target.value)} />
+              </label>
+              <label>
                 Reading status
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as Status)}
-                >
-                  {statuses.map((s) => (
+                <select value={calculated?.status ?? status}
+                  disabled={total !== null && read > 0}
+                  onChange={(e) => setStatus(e.target.value as Status)}>
+                  {(total === null ? statuses : statuses.filter((s) => s !== "Completed" || calculated?.status === s)).map((s) => (
                     <option key={s}>{s}</option>
                   ))}
                 </select>
               </label>
-              <label>
-                Progress (%)
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="1"
-                  value={progress}
-                  onChange={(e) => setProgress(Number(e.target.value))}
-                />
-              </label>
             </div>
+            {calculated ? <p className="bk-progress-hint" aria-live="polite">{calculated.progress}% read</p>
+              : book && book.readingTotal === null && book.progress > 0 && (
+                <p className="bk-progress-hint">Previously saved at {book.progress}%. Enter the total and how many you’ve read to start tracking.</p>
+              )}
             <label>
               Tags
               <input
@@ -429,7 +463,7 @@ function BookLibrary({
                 </span>
                 <h2>{book.title}</h2>
                 {book.author && <p>{book.author}</p>}
-                <div className="bk-card-progress">
+                <div className="bk-card-progress" aria-label={readingLabel(book)} title={readingLabel(book)}>
                   <span>
                     <i style={{ width: book.progress + "%" }} />
                   </span>
@@ -541,6 +575,42 @@ function useBookDraft(book: Book) {
     [flush],
   );
   return { doc, change, status, error, flush };
+}
+
+function ReadingCheckIn({ book }: { book: Book }) {
+  const { mutate, refresh } = useWorkspace();
+  const [page, setPage] = useState("");
+  const [saving, setSaving] = useState(false);
+  const chapters = book.readingUnit === "chapters";
+  async function record(event: FormEvent) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    const previousReading = originalCounts(book);
+    try {
+      await mutate("book.update", {
+        id: book.id, previousReading,
+        reading: { ...previousReading, readingCompleted: chapters ? book.readingCompleted + 1 : Number(page) },
+      });
+    } catch {
+      // The workspace shows the error. Refresh the counter if another device updated it.
+      await refresh().catch(() => {});
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <form className="bk-check-in" onSubmit={record}>
+      {!chapters && <label>Read through page
+        <input type="number" step="1" min={book.readingCompleted + 1} max={book.readingTotal ?? undefined}
+          required value={page} onChange={(e) => setPage(e.target.value)} />
+      </label>}
+      <button className="bk-button secondary" disabled={saving} type="submit">
+        {chapters && <Check size={14} />}
+        {saving ? "Saving…" : chapters ? "Finish chapter " + (book.readingCompleted + 1) : "Save page"}
+      </button>
+    </form>
+  );
 }
 
 function ReadingDesk({
@@ -657,8 +727,11 @@ function ReadingDesk({
           <p>
             {book.author}
             {book.author && " · "}
-            {book.progress}% read
+            {readingLabel(book)}
           </p>
+          {book.readingTotal !== null && book.readingCompleted < book.readingTotal && (
+            <ReadingCheckIn key={book.id + ":" + book.readingUnit + ":" + book.readingCompleted} book={book} />
+          )}
           {book.tags.length > 0 && (
             <div className="bk-tags">
               {book.tags.map((tag) => (

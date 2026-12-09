@@ -1,3 +1,4 @@
+import { readingLabel } from "@/features/books/progress";
 import { createHash } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
 import type { DocNode } from "@/features/books/document";
@@ -128,7 +129,7 @@ export function markdownArchive(data: BackupData, serialized: string) {
   for (const b of data.books)
     descriptions.set(
       b.id,
-      `${escapeLabel(b.author)} · ${b.status} · ${b.progress}%\n\n${b.tags.map((t) => "#" + t).join(" ")}\n\n${notes(b.notes)}`,
+      `${escapeLabel(b.author)} · ${b.status} · ${readingLabel(b)}\n\n${b.tags.map((t) => "#" + t).join(" ")}\n\n${notes(b.notes)}`,
     );
   for (const h of data.headings)
     descriptions.set(

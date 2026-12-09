@@ -370,6 +370,22 @@
   font-size: clamp(2rem, 4vw, 3.3rem);
   overflow-wrap: anywhere;
 }
+.bk-progress-hint { color: var(--muted); font-size: 0.8rem; }
+.bk-check-in, .bk-check-in label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+.bk-check-in { margin-top: 0.55rem; font-size: 0.78rem; }
+.bk-check-in input {
+  width: 5rem;
+  padding: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+}
 .bk-tags {
   display: flex;
   gap: 0.3rem;

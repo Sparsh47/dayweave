@@ -120,6 +120,9 @@ model Book {
   cover     String?
   status    String   @default("Reading")
   progress  Int      @default(0)
+  readingUnit      String @default("chapters")
+  readingTotal     Int?
+  readingCompleted Int    @default(0)
   tags      String[] @default([])
   notes     Json     @default("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}")
   layout    Json     @default("{}")

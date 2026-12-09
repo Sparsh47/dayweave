@@ -10,6 +10,8 @@ import {
   type Layout,
 } from "./document";
 
+import { sameCounts, trackedReading, validateCounts, type ReadingCounts } from "./progress";
+
 const statuses = new Set(["Reading", "Completed", "Queued"]);
 const json = (value: unknown) => value as Prisma.InputJsonValue;
 
@@ -22,9 +24,6 @@ function metadata(payload: Record<string, unknown>) {
     .slice(0, 300);
   const status = String(payload.status || "Reading");
   if (!statuses.has(status)) throw new Error("Choose a reading status.");
-  const progress = Number(payload.progress ?? 0);
-  if (!Number.isInteger(progress) || progress < 0 || progress > 100)
-    throw new Error("Progress must be from 0 to 100.");
   const cover = String(payload.cover || "").trim() || null;
   if (
     cover &&
@@ -42,7 +41,34 @@ function metadata(payload: Record<string, unknown>) {
         ),
       ].slice(0, 30)
     : [];
-  return { title, author, status, progress, cover, tags };
+  return { title, author, status, cover, tags };
+}
+
+type StoredReading = ReadingCounts & { progress: number; status: string };
+
+function readingFields(payload: Record<string, unknown>, status: string, previous?: StoredReading) {
+  const defaults = { readingUnit: "chapters", readingCompleted: 0, readingTotal: null };
+  const input = payload.reading === undefined ? previous ?? defaults : payload.reading;
+  if (!input || typeof input !== "object") throw new Error("Invalid reading counts.");
+  const { readingUnit, readingTotal, readingCompleted } = input as ReadingCounts;
+  const counts = { readingUnit, readingTotal, readingCompleted };
+  validateCounts(counts);
+  if (previous && payload.reading !== undefined && !sameCounts(counts, previous)) {
+    const expected = payload.previousReading as ReadingCounts | undefined;
+    if (!expected || !sameCounts(previous, expected))
+      throw new Error("Reading changed on another device. Reopen the book and try again.");
+    if (previous.readingTotal !== null && readingTotal === null)
+      throw new Error("Enter a total for this book.");
+  }
+  if (readingTotal !== null)
+    return { ...counts, ...trackedReading(readingCompleted, readingTotal, status) };
+  // Books saved before count tracking retain their original percentage.
+  let progress = previous?.progress ?? 0;
+  if (previous?.status !== status) {
+    if (status === "Completed") progress = 100;
+    else if (previous?.status === "Completed") progress = 0;
+  }
+  return { ...counts, progress, status };
 }
 
 function readLayout(input: Layout, valid: Set<string>): Layout {
@@ -80,7 +106,7 @@ export async function bookAction(
           summary: [values.author, ...values.tags].join(" "),
         },
       });
-      return tx.book.create({ data: { id: entity.id, userId, ...values } });
+      return tx.book.create({ data: { id: entity.id, userId, ...values, ...readingFields(payload, values.status) } });
     });
   }
   const id = String(payload.id || "");
@@ -105,7 +131,7 @@ export async function bookAction(
             ].join(" "),
           },
         });
-        return tx.book.update({ where: { id }, data: values });
+        return tx.book.update({ where: { id }, data: { ...values, ...readingFields(payload, values.status, book) } });
       }
       const existing = await tx.bookHeading.findMany({
         where: { userId, bookId: id },

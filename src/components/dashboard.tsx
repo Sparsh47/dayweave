@@ -1,4 +1,5 @@
 "use client";
+import { readingLabel } from "@/features/books/progress";
 import { useEffect, useState } from "react";
 import { format, parseISO, addDays } from "date-fns";
 import { motion } from "framer-motion";
@@ -491,11 +492,11 @@ export default function Dashboard() {
                   <span>
                     <strong>{book.title}</strong>
                     <small>{book.author}</small>
-                    <span className="reading-progress">
+                    <span className="reading-progress" title={readingLabel(book)}>
                       <i>
                         <b style={{ width: book.progress + "%" }} />
                       </i>
-                      {book.progress}%
+                      {readingLabel(book)}
                     </span>
                   </span>
                   <ChevronRight size={14} />
