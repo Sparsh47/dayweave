@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dagre from "@dagrejs/dagre";
+import { motion } from "framer-motion";
 import {
   Background,
   Controls,
@@ -44,7 +45,12 @@ type CardNode = Node<CardData, "heading">;
 
 function HeadingCard({ data }: NodeProps<CardNode>) {
   return (
-    <div className={"book-graph-node" + (data.current ? " current" : "")}>
+    <motion.div
+      className={"book-graph-node" + (data.current ? " current" : "")}
+      initial={false}
+      animate={{ scale: data.current ? 1.018 : 1 }}
+      transition={{ type: "spring", stiffness: 400, damping: 32 }}
+    >
       <Handle
         type="target"
         position={data.direction === "LR" ? Position.Left : Position.Top}
@@ -76,7 +82,7 @@ function HeadingCard({ data }: NodeProps<CardNode>) {
         type="source"
         position={data.direction === "LR" ? Position.Right : Position.Bottom}
       />
-    </div>
+    </motion.div>
   );
 }
 const nodeTypes = { heading: HeadingCard };
@@ -366,16 +372,24 @@ function Canvas({ title, items, layout, selected, onSelect, onLayout }: Props) {
   const [nodes, setNodes] = useState<CardNode[]>(model.nodes);
   const [error, setError] = useState("");
   const exportMenu = useRef<HTMLDetailsElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setNodes(model.nodes);
   }, [model]);
   const shape =
     model.nodes.map((n) => n.id).join("|") + (layout.direction || "TB");
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void fitView({ padding: 0.18, duration: 0 });
-    }, 60);
-    return () => clearTimeout(timer);
+    const element = viewport.current;
+    if (!element) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const fit = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void fitView({ padding: 0.18, maxZoom: 1.15 }), 70);
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    fit();
+    return () => { observer.disconnect(); clearTimeout(timer); };
   }, [fitView, shape]);
   const onNodesChange = useCallback(
     (changes: NodeChange<CardNode>[]) =>
@@ -447,7 +461,7 @@ function Canvas({ title, items, layout, selected, onSelect, onLayout }: Props) {
         </div>
       </header>
       {error && <p role="alert">{error}</p>}
-      <div className="book-graph-canvas">
+      <div className="book-graph-canvas" ref={viewport}>
         {nodes.length ? (
           <ReactFlow
             nodes={nodes}
@@ -464,9 +478,9 @@ function Canvas({ title, items, layout, selected, onSelect, onLayout }: Props) {
             }
             onNodeClick={(_, n) => onSelect(n.id)}
             fitView
+            fitViewOptions={{ padding: 0.18, maxZoom: 1.15 }}
             minZoom={0.1}
             maxZoom={2.5}
-            proOptions={{ hideAttribution: true }}
           >
             <Background gap={18} size={1} color="#9bab9f" />
             <MiniMap pannable zoomable nodeColor="#83a18c" />

@@ -29,6 +29,8 @@ import {
   X,
 } from "lucide-react";
 import type { Editor } from "@tiptap/core";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { useWorkspace } from "@/components/workspace";
 import RichEditor from "@/components/rich-editor";
 import LinkedItems from "@/components/linked-items";
@@ -586,6 +588,33 @@ function ReadingDesk({
     setSelected(headingId);
     if (headingId) setMode("Split view");
   }, [headingId]);
+  useEffect(() => {
+    if (!selected || !editor || editor.isDestroyed) return;
+    const key = new PluginKey("book-heading-focus");
+    editor.registerPlugin(
+      new Plugin({
+        key,
+        props: {
+          decorations(state) {
+            const marks: Decoration[] = [];
+            state.doc.descendants((node, pos) => {
+              if (node.type.name === "heading" && node.attrs.id === selected) {
+                marks.push(
+                  Decoration.node(pos, pos + node.nodeSize, {
+                    class: "bk-heading-highlight",
+                  }),
+                );
+              }
+            });
+            return DecorationSet.create(state.doc, marks);
+          },
+        },
+      }),
+    );
+    return () => {
+      if (!editor.isDestroyed) editor.unregisterPlugin(key);
+    };
+  }, [editor, selected]);
   const reveal = useCallback(
     (id: string) => {
       if (!editor || editor.isDestroyed) return;
@@ -599,12 +628,6 @@ function ReadingDesk({
       if (element instanceof HTMLElement) {
         editor.commands.setTextSelection(position + 1);
         element.scrollIntoView({ block: "nearest", behavior: "instant" });
-        editor.view.dom
-          .querySelectorAll(".bk-heading-highlight")
-          .forEach((heading) =>
-            heading.classList.remove("bk-heading-highlight"),
-          );
-        element.classList.add("bk-heading-highlight");
       }
     },
     [editor],
