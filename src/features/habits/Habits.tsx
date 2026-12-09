@@ -31,6 +31,7 @@ import {
   docText,
   emptyDoc,
   monthDates,
+  monthlyHabitGoals,
   streaks,
 } from "./calendar";
 import "./habits.css";
@@ -101,13 +102,7 @@ export default function Habits() {
         )
         .sort((a, b) => b.date.localeCompare(a.date))
     : [];
-  const monthlyChecks = visible.reduce(
-    (sum, a) => sum + days.filter((d) => byCell.get(key(a.id, d))?.done).length,
-    0,
-  );
-  const progress = visible.length
-    ? Math.round((100 * monthlyChecks) / (days.length * visible.length))
-    : 0;
+  const goals = monthlyHabitGoals(visible, days, (id, date) => !!byCell.get(key(id, date))?.done);
   const history = useMemo(() => {
     const grouped = new Map<string, LogRow[]>();
     for (const log of logs) {
@@ -290,15 +285,15 @@ export default function Habits() {
               <Check />
               Check-ins this month
             </span>
-            <strong>{monthlyChecks}</strong>
+            <strong>{goals.checkIns}</strong>
           </div>
           <div>
             <span>
               <Target />
-              Monthly completion
+              Monthly goal progress
             </span>
             <strong>
-              {progress}
+              {goals.percent}
               <small>%</small>
             </strong>
           </div>
@@ -433,7 +428,7 @@ export default function Habits() {
                 </thead>
                 <tbody>
                   {visible.map((a) => {
-                    const done = days.filter((d) => tone(a.id, d)).length;
+                    const goal = goals.byHabit.get(a.id)!;
                     return (
                       <tr key={a.id}>
                         <th scope="row" className="habit-first">
@@ -497,10 +492,10 @@ export default function Habits() {
                         })}
                         <td className="habit-end">
                           <strong>
-                            {Math.round((done / days.length) * 100)}%
+                            {goal.percent}%
                           </strong>
                           <small>
-                            {done}/{a.target} goal
+                            {goal.done}/{goal.target} goal
                           </small>
                         </td>
                       </tr>

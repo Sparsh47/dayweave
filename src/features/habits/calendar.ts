@@ -1,3 +1,4 @@
+import { goalPercent } from "@/lib/progress";
 import {
   addDays,
   differenceInCalendarDays,
@@ -88,4 +89,24 @@ export function streaks(
   }
   const yesterday = dateKey(addDays(parseISO(today), -1));
   return { current: previous && previous >= yesterday ? run : 0, longest };
+}
+
+export function monthlyHabitGoals(
+  habits: Pick<ActivityRow, "id" | "target">[],
+  days: string[],
+  checked: (activityId: string, date: string) => boolean,
+) {
+  const byHabit = new Map<string, { done: number; target: number; percent: number }>();
+  let checkIns = 0;
+  let earned = 0;
+  let possible = 0;
+  for (const habit of habits) {
+    const done = days.filter(date => checked(habit.id, date)).length;
+    const target = Math.min(habit.target, days.length);
+    byHabit.set(habit.id, { done, target, percent: goalPercent(done, target) });
+    checkIns += done;
+    earned += Math.min(done, target);
+    possible += target;
+  }
+  return { byHabit, checkIns, percent: goalPercent(earned, possible) };
 }

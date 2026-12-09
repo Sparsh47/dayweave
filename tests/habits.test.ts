@@ -45,3 +45,17 @@ test("journal search includes inline labels and image descriptions", () => {
     /Research sketch Field guide/,
   );
 });
+
+test("monthly goals use actual check-ins, cap excess credit per habit, and fit short months", async () => {
+  const { monthlyHabitGoals } = await import("../src/features/habits/calendar");
+  const days = monthDates(parseISO("2025-02-15"));
+  const habits = [{ id: "reading", target: 2 }, { id: "movement", target: 31 }];
+  const checked = (id: string, day: string) => Number(day.slice(-2)) <= (id === "reading" ? 5 : 14);
+  const goals = monthlyHabitGoals(habits, days, checked);
+  assert.deepEqual(goals.byHabit.get("reading"), { done: 5, target: 2, percent: 100 });
+  assert.deepEqual(goals.byHabit.get("movement"), { done: 14, target: 28, percent: 50 });
+  assert.equal(goals.checkIns, 19);
+  assert.equal(goals.percent, 53);
+  assert.equal(monthlyHabitGoals([habits[0]], days, checked).percent, 100);
+  assert.equal(monthlyHabitGoals([], days, checked).percent, 0);
+});
