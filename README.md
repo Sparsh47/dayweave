@@ -1,0 +1,72 @@
+<p align="center"><img src="public/brand/cover.svg" alt="Dayweave, a personal field journal" width="100%"></p>
+
+# Dayweave
+
+Dayweave is a self-hosted personal workspace for planning your day, tracking habits, and turning reading notes into knowledge maps. A timetable block, a habit check-in, and a heading in a book can all point to each other. Open any of them to follow the connection back to its source.
+
+The app runs alongside PostgreSQL on your own machine. Authentication, fonts, diagrams, search, and backups work without an external account or API key.
+
+## Run with Docker Compose
+
+Install Docker with the Compose plugin, then clone the repository and copy its configuration.
+
+```sh
+git clone https://github.com/Sparsh47/dayweave.git
+cd dayweave
+cp .env.example .env
+```
+
+Set `POSTGRES_PASSWORD` in `.env` to a unique, URL-safe value. You can generate one with `openssl rand -hex 32`. Start the app and database.
+
+```sh
+docker compose up -d --build
+docker compose logs -f app
+```
+
+Open **[localhost:3000](http://localhost:3000)** and create the owner account. The first start applies the database migration automatically. Your workspace begins empty. Choose **Load sample day** on the overview if you want to try the features with a connected example.
+
+| Setting | Purpose |
+| --- | --- |
+| `POSTGRES_PASSWORD` | Database password used to initialize the PostgreSQL volume on first start. |
+| `BIND_ADDRESS` | Host interface for the app. The default is `127.0.0.1`. |
+| `APP_PORT` | Published web port, default `3000`. |
+| `SINGLE_USER_MODE` | Default `false` uses an owner password and HTTP-only sessions. Set to `true` for a trusted local network where every visitor may access the same workspace. |
+| `APP_URL` | Public origin when using a reverse proxy, for example `https://journal.example.org`. Use HTTPS for remote access. |
+| `DATABASE_URL` | PostgreSQL connection for development outside Docker. Compose supplies the app container's connection internally. |
+
+PostgreSQL stores data in the named `dayweave_data` volume. Use `docker compose stop` to pause both services and `docker compose start` to resume. To update, export a backup, run `git pull --ff-only`, then rerun `docker compose up -d --build`.
+
+## A day in Dayweave
+
+- **Plan a block.** In **Quick add → Timetable block**, choose a start and duration or keep the task flexible. Add a recurrence and an optional habit or book. The timetable shows the active countdown and marks elapsed, unchecked blocks as skipped after your chosen grace period. You can complete a past block, add a reason, reuse a day template, or run a focus timer.
+- **Record what you practiced.** Click a habit cell to check it off. Open its journal to write a dated entry with formatted text, images, code, and linked items. The grid follows the actual month length and includes streaks, completion rates, daily activity, category filters, and journal search.
+- **Turn reading into a map.** Add a book and structure its notes with headings. A Summary block supplies the map node's description, with the opening paragraph or list item as a fallback. Switch between notes, map, and split views. Click a node to focus its heading, move nodes, collapse branches, or export the map as SVG or PNG.
+- **Follow a connection.** Type `[[` in a rich-text editor to find an item. Use `/` to insert a heading, summary, list, image, or code block. The Linked Items picker works alongside the editor, and Backlinks shows incoming references. **⌘K / Ctrl+K** searches across the workspace.
+- **Set your rhythm.** Settings controls themes and accent, typography, motion, density, visible modules, dashboard widgets, time format, waking hours, slot length, and optional habit completion from the timetable.
+
+## Export or restore
+
+Open **Settings → Backup & restore**. A JSON download preserves stable IDs, notes, links, preferences, recurrence rules, graph layouts, and templates. The Markdown ZIP contains a readable collection and the complete JSON backup. To move to a different installation, create its owner account, choose either backup format, and confirm restore.
+
+Restore replaces the receiving owner's workspace in a database transaction. An invalid archive leaves the current data intact. Account credentials and sessions stay with their installation. Locally embedded images travel with the notes. Images that reference external URLs retain those URLs.
+
+## Development
+
+Use Node.js 22.12 or newer and a running PostgreSQL database. Set `DATABASE_URL` in `.env` to the database you want to use.
+
+```sh
+npm ci
+npx prisma generate
+npm run db:migrate
+npm run dev
+```
+
+```sh
+npm test
+npm run typecheck
+npm run build
+```
+
+Next.js App Router and TypeScript serve the interface and authenticated route handlers. Tailwind CSS, shadcn-style Radix components, and Framer Motion power the controls. Tiptap documents, React Flow and Dagre maps, and PostgreSQL full-text search share one entity registry through Prisma. Calendar keys represent local civil dates. Timetable offsets represent minutes from local midnight.
+
+The source map and request lifecycle are documented alongside the full schema. [Architecture](docs/architecture.md) · [Prisma schema](prisma/schema.prisma) · [SQL migration](prisma/migrations/20261209000100_initial/migration.sql)
