@@ -42,16 +42,24 @@ export async function currentUser(): Promise<User | null> {
   return session && session.expiresAt > new Date() ? session.user : null;
 }
 
-export async function registerOwner(email: string, password: string) {
-  if (!(await setupAvailable())) return null;
+export async function registerAccount(email: string, password: string, firstSetup: boolean) {
+  if (localMode()) return null;
   const passwordHash = await hash(password, 12);
   return db.$transaction(async (tx) => {
     await lockBootstrap(tx);
-    const owner = await tx.user.findFirst({ orderBy: { createdAt: "asc" } });
-    if (!owner) return tx.user.create({ data: { email, passwordHash } });
-    if (owner.passwordHash !== localPlaceholder) return null;
-    // Keep the existing workspace when the operator enables passwords.
-    return tx.user.update({ where: { id: owner.id }, data: { email, passwordHash } });
+    if (firstSetup) {
+      const owner = await tx.user.findFirst({ orderBy: { createdAt: "asc" } });
+      if (owner) {
+        if (owner.passwordHash !== localPlaceholder) return null;
+        // Only the original first-run flow can claim an existing local planner.
+        return tx.user.update({ where: { id: owner.id }, data: { email, passwordHash } });
+      }
+    } else {
+      const pendingSetup = await tx.user.findFirst({ where: { passwordHash: localPlaceholder }, select: { id: true } });
+      if (pendingSetup) return null;
+    }
+    if (await tx.user.findUnique({ where: { email }, select: { id: true } })) return null;
+    return tx.user.create({ data: { email, passwordHash } });
   });
 }
 

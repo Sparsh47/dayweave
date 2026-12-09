@@ -998,6 +998,8 @@ textarea {
   font-size: 0.86rem;
   color: var(--muted);
 }
+.login-body .account-switch { margin-top: 1rem; }
+.account-switch a { color: var(--accent); text-decoration: underline; }
 .login-body form,
 .login-body label {
   display: grid;

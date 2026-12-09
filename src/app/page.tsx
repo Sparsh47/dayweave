@@ -11,8 +11,12 @@ export default async function Page({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await currentUser();
-  if (!user) return <Login setup={await setupAvailable()} />;
-  const chosen = (await searchParams).date;
+  const params = await searchParams;
+  if (!user) {
+    const setup = await setupAvailable();
+    return <Login mode={setup ? "setup" : params.auth === "signup" ? "signup" : "login"} />;
+  }
+  const chosen = params.date;
   const date = validDateKey(chosen) ? chosen : localDateKey();
   const data = JSON.parse(JSON.stringify(await snapshot(user.id, date)));
   return (

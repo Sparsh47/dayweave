@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import {
-  currentUser, endSession, localMode, registerOwner, sameOrigin, setupAvailable, startSession, verifyLogin,
+  currentUser, endSession, localMode, registerAccount, sameOrigin, setupAvailable, startSession, verifyLogin,
 } from "@/lib/auth";
 
 import { db } from "@/lib/db";
@@ -31,7 +31,8 @@ export async function POST(request: Request) {
     await endSession();
     return NextResponse.json({ ok: true });
   }
-  if (input.action !== "register" && input.action !== "login") return error("Unknown account action.", 400);
+  const registering = input.action === "signup" || input.action === "register";
+  if (!registering && input.action !== "login") return error("Unknown account action.", 400);
   if (localMode()) return error("Password sign-in is disabled in local mode.", 409);
 
   const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
@@ -40,11 +41,11 @@ export async function POST(request: Request) {
     return error("Enter an email address and password.", 400);
   }
   if (Buffer.byteLength(password, "utf8") > 72) return error("Passwords can contain up to 72 UTF-8 bytes.", 400);
-  if (input.action === "register" && password.length < 10) return error("Use at least 10 characters for your password.", 400);
+  if (registering && password.length < 10) return error("Use at least 10 characters for your password.", 400);
 
-  const user = input.action === "register" ? await registerOwner(email, password) : await verifyLogin(email, password);
-  if (!user) return input.action === "register"
-    ? error("An owner already exists. Sign in to continue.", 409)
+  const user = registering ? await registerAccount(email, password, input.action === "register") : await verifyLogin(email, password);
+  if (!user) return registering
+    ? error("Could not create this account. If you already have an account, sign in.", 409)
     : error("The email or password is incorrect.", 401);
   await startSession(user.id, request);
   return NextResponse.json({ ok: true });
