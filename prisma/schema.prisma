@@ -23,6 +23,7 @@ model User {
   slots        TimeSlot[]
   templates    DayTemplate[]
   links        EntityLink[]
+  subscriptions PushSubscription[]
 }
 
 model Session {
@@ -206,6 +207,8 @@ model TimeSlot {
   activity Activity? @relation(fields: [activityId], references: [id], onDelete: SetNull)
   book     Book?     @relation(fields: [bookId], references: [id], onDelete: SetNull)
 
+  deliveries ReminderDelivery[]
+
   @@unique([ruleId, date])
   @@index([userId, date, startMinute])
   @@index([activityId])
@@ -241,4 +244,53 @@ model EntityLink {
   @@unique([sourceId, targetId, origin])
   @@index([userId, targetId])
   @@index([userId, sourceId])
+}
+
+/// Push credentials are installation-specific secrets and are excluded from portable exports.
+model PushSubscription {
+  id         String   @id @default(cuid())
+  userId     String
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  timezone   String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries ReminderDelivery[]
+
+  @@index([userId])
+}
+
+model ReminderDelivery {
+  id             String    @id @default(cuid())
+  subscriptionId String
+  slotId         String
+  dueAt          DateTime
+  state          String    @default("pending")
+  attempts       Int       @default(0)
+  leaseUntil     DateTime?
+  sentAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  subscription   PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  slot           TimeSlot         @relation(fields: [slotId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, slotId, dueAt])
+  @@index([state, leaseUntil])
+  @@index([slotId])
+}
+
+/// One server-held VAPID keypair identifies this installation to all its browser devices.
+model PushIdentity {
+  id         Int      @id
+  publicKey  String
+  privateKey String
+  createdAt  DateTime @default(now())
+}
+
+/// Internal credential used only by the installation's scheduler.
+model ReminderScheduler {
+  id     Int    @id
+  secret String
 }
