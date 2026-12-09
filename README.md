@@ -23,14 +23,14 @@ docker compose up -d --build
 docker compose logs -f app
 ```
 
-Open **[localhost:3000](http://localhost:3000)** and create the owner account. The first start applies the database migration automatically. Your workspace begins empty. Choose **Load sample day** on the overview if you want to try the features with a connected example.
+Open **[localhost:3000](http://localhost:3000)** and create your account. In password mode, anyone with the site URL can choose **Create an account** to start a separate private planner. Each person signs in with their own email address and password. The first start applies the database migration automatically. Your workspace begins empty. Choose **Load sample day** on the overview if you want to try the features with a connected example.
 
 | Setting | Purpose |
 | --- | --- |
 | `POSTGRES_PASSWORD` | Database password used to initialize the PostgreSQL volume on first start. |
 | `BIND_ADDRESS` | Host interface for the app. The default is `127.0.0.1`. |
 | `APP_PORT` | Published web port, default `3000`. |
-| `SINGLE_USER_MODE` | Default `false` uses an owner password and HTTP-only sessions. Set to `true` for a trusted local network where every visitor may access the same workspace. |
+| `SINGLE_USER_MODE` | Default `false` enables separate accounts, public sign-up and HTTP-only sessions. Set to `true` for a trusted local network where every visitor may access the same workspace. |
 | `APP_URL` | Public origin when using a reverse proxy, for example `https://journal.example.org`. Use HTTPS for remote access. |
 | `BACKUP_MAX_BYTES` | Maximum backup restore size in bytes. Defaults to 128 MiB. |
 | `DATABASE_URL` | PostgreSQL connection for development outside Docker. Compose supplies the app container's connection internally. |
@@ -75,9 +75,9 @@ Web Push works while the app is closed. The scheduler checks every minute, and d
 
 ## Export or restore
 
-Open **Settings → Backup & restore**. A JSON download preserves stable IDs, notes, links, preferences, recurrence rules, graph layouts, and templates. The Markdown ZIP contains a readable collection and the complete JSON backup. To move to a different installation, create its owner account, choose either backup format, and confirm restore.
+Open **Settings → Backup & restore**. A JSON download preserves stable IDs, notes, links, preferences, recurrence rules, graph layouts, and templates. The Markdown ZIP contains a readable collection and the complete JSON backup. To move to a different installation, sign in to the destination account, choose either backup format, and confirm restore.
 
-Restore replaces the receiving owner's workspace in a database transaction. An invalid archive leaves the current data intact. Account credentials and sessions stay with their installation. Locally embedded images travel with the notes. Images that reference external URLs retain those URLs.
+Restore replaces the signed-in account’s workspace in a database transaction. An invalid archive leaves the current data intact. Account credentials and sessions stay with their installation. Locally embedded images travel with the notes. Images that reference external URLs retain those URLs.
 
 ## Development
 
