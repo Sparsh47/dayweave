@@ -134,9 +134,13 @@ export default function Habits() {
   const close = () => navigate("habits");
 
   useEffect(() => {
-    const date = selectedLog?.date || selectedDay || workspaceDate;
-    setMonth(startOfMonth(parseISO(date)));
-  }, [selectedLog?.id, selectedLog?.date, selectedDay, workspaceDate]);
+    setMonth(startOfMonth(parseISO(workspaceDate)));
+  }, [workspaceDate]);
+
+  const detailDate = selectedLog?.date || selectedDay;
+  useEffect(() => {
+    if (detailDate) setMonth(startOfMonth(parseISO(detailDate)));
+  }, [detailDate]);
 
   function scrollToToday() {
     const container = scrolling.current;

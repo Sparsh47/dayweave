@@ -2,7 +2,7 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import { Check, GripVertical, MoveVertical, Plus } from 'lucide-react'
 import { motion } from 'framer-motion'
-import { clockMinute, formatClock, localDateKey, positionBlocks, slotState } from './engine'
+import { clockMinute, formatClock, localDateKey, positionBlocks, slotBounds, slotState } from './engine'
 import type { Slot } from './types'
 
 type Drag = { id: string; mode:'move'|'resize'; y:number; start:number; duration:number; offset:number }
@@ -50,11 +50,12 @@ export default function Timeline({ slots, date, now, step, start, end, grace, cl
       const state=slotState(slot,date,now,grace), current=drag?.id===slot.id?drag:null
       const minute=slot.startMinute+(current?.mode==='move'?current.offset:0), duration=slot.duration+(current?.mode==='resize'?current.offset:0)
       const compact=duration*scale<62
+      const bounds=slotBounds(date,minute,duration)
       return <article key={slot.id} className={'tt-block tt-'+state.toLowerCase()+(compact?' tt-short':'')+(current?' tt-dragging':'')}
         style={{top:y(minute)+1,height:Math.max(17,duration*scale-3),left:(lane*100/count)+'%',width:'calc('+100/count+'% - 5px)'}}>
         <button className="tt-check" aria-label={(slot.done?'Mark incomplete: ':'Complete: ')+slot.title} aria-pressed={slot.done} onClick={()=>onDone(slot)}>{slot.done&&<motion.span initial={{scale:.7}} animate={{scale:1}}><Check size={13}/></motion.span>}</button>
         <button className="tt-block-body" onClick={()=>onEdit(slot)} aria-label={'Edit '+slot.title}>
-          <strong>{slot.title}</strong><small>{formatClock(minute,clock)}–{formatClock(minute+duration,clock)} · {slot.category} · {state}</small></button>
+          <strong>{slot.title}</strong><small>{formatClock(clockMinute(bounds.start),clock)}–{formatClock(clockMinute(bounds.end),clock)} · {slot.category} · {state}</small></button>
         <div className="tt-drag-controls">{(['move','resize'] as const).map(mode=><button key={mode} className="tt-handle" title={mode==='move'?'Drag to move; open block to set time':'Drag to resize; open block to set duration'} aria-label={(mode==='move'?'Move ':'Resize ')+slot.title}
           onPointerDown={e=>begin(e,slot,mode)} onPointerMove={move} onPointerUp={()=>finish(slot)} onPointerCancel={()=>finish(slot,true)}
           onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onEdit(slot)}}}>{mode==='move'?<GripVertical size={13}/>:<MoveVertical size={13}/>}</button>)}</div>

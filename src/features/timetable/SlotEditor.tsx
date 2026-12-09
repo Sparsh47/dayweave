@@ -15,8 +15,10 @@ export default function SlotEditor({ slot, day, minute, preselect, onClose }: {
 }) {
   const { data, mutate } = useWorkspace()
   const step = Number(data.settings.granularity) || 30
-  const [title, setTitle] = useState(slot?.title ?? '')
-  const [category, setCategory] = useState(slot?.category ?? 'Personal')
+  const habit = preselect?.kind === 'activity' ? data.activities.find(item => item.id === preselect.id) : undefined
+  const book = preselect?.kind === 'book' ? data.books.find(item => item.id === preselect.id) : undefined
+  const [title, setTitle] = useState(slot?.title ?? habit?.name ?? (book ? 'Read ' + book.title : ''))
+  const [category, setCategory] = useState(slot?.category ?? habit?.category ?? (book ? 'Reading' : 'Personal'))
   const [flexible, setFlexible] = useState(slot ? slot.startMinute === null : minute === null)
   const [start, setStart] = useState(slot?.startMinute ?? minute ?? Number(data.settings.startMinute ?? 360))
   const [duration, setDuration] = useState(slot?.duration ?? step)

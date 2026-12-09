@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, LayoutTemplate, ListChecks, Maximize2, Plus, Timer, Trash2 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { useWorkspace } from '@/components/workspace'
-import { clockMinute, formatClock, formatDuration, localDateKey, shiftDay, slotState, weekBounds, type SlotState } from './engine'
+import { clockMinute, formatClock, formatDuration, localDateKey, shiftDay, slotBounds, slotState, weekBounds, type SlotState } from './engine'
 import Timeline from './Timeline'
 import SlotEditor from './SlotEditor'
 import TimetableDialog from './dialog'
@@ -30,8 +30,7 @@ export default function Timetable() {
   const all:Slot[]=data.slots, slots=all.filter(s=>s.date===date)
   const state=(s:Slot):SlotState=>slotState(s,s.date,now,grace)
   const active=slots.filter(s=>state(s)==='Active').sort((a,b)=>(b.startMinute??0)-(a.startMinute??0))[0]
-  const [year,month,day]=date.split('-').map(Number)
-  const until=active?Math.max(0,Math.ceil((new Date(year,month-1,day,0,(active.startMinute??0)+active.duration).getTime()-now.getTime())/1000)):0
+  const until=active?Math.max(0,Math.ceil((slotBounds(date,active.startMinute??0,active.duration).end.getTime()-now.getTime())/1000)):0
   const countdown=Math.floor(until/60)+':'+String(until%60).padStart(2,'0')
   const done=slots.filter(s=>s.done),skipped=slots.filter(s=>state(s)==='Skipped'),remaining=slots.length-done.length-skipped.length
   const booked=slots.reduce((n,s)=>n+s.duration,0)

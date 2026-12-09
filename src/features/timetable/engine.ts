@@ -1,6 +1,6 @@
 export type RecurrenceType = 'once' | 'daily' | 'weekdays' | 'twice' | 'specific' | 'weekly' | 'interval'
 export type Recurrence = { type: RecurrenceType; weekdays?: number[]; interval?: number; exceptions?: string[] }
-export type SlotState = 'Done' | 'Skipped' | 'Active' | 'Upcoming' | 'Flexible'
+export type SlotState = 'Done' | 'Skipped' | 'Active' | 'Upcoming' | 'Flexible' | 'Grace'
 export type ClockSlot = { startMinute: number | null; duration: number; done: boolean }
 
 export const recurrenceLabels: Record<RecurrenceType, string> = {
@@ -46,15 +46,21 @@ export function clockMinute(date: Date) {
   return date.getHours() * 60 + date.getMinutes()
 }
 
+// A local start inside a DST gap advances by the gap; a repeated start uses its
+// first occurrence. Durations and grace are elapsed minutes on both transition days.
+export function slotBounds(date: string, minute: number, duration: number) {
+  const [year, month, day] = date.split('-').map(Number)
+  const start = new Date(year, month - 1, day, 0, minute)
+  return { start, end: new Date(start.getTime() + duration * 60000) }
+}
+
 export function slotState(slot: ClockSlot, date: string, now = new Date(), grace = 0): SlotState {
   if (slot.done) return 'Done'
   const today = localDateKey(now)
   if (slot.startMinute == null) return date < today ? 'Skipped' : 'Flexible'
-  // Local calendar construction also handles DST and the final slot crossing midnight.
-  const [year, month, day] = date.split('-').map(Number)
-  const start = new Date(year, month - 1, day, 0, slot.startMinute)
-  const end = new Date(year, month - 1, day, 0, slot.startMinute + slot.duration)
+  const { start, end } = slotBounds(date, slot.startMinute, slot.duration)
   if (now.getTime() >= end.getTime() + Math.max(0, grace) * 60000) return 'Skipped'
+  if (now >= end) return 'Grace'
   if (now >= start) return 'Active'
   return 'Upcoming'
 }
