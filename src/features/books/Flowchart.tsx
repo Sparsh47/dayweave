@@ -384,12 +384,18 @@ function Canvas({ title, items, layout, selected, onSelect, onLayout }: Props) {
     let timer: ReturnType<typeof setTimeout>;
     const fit = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => void fitView({ padding: 0.18, maxZoom: 1.15 }), 70);
+      timer = setTimeout(
+        () => void fitView({ padding: 0.18, maxZoom: 1.15 }),
+        70,
+      );
     };
     const observer = new ResizeObserver(fit);
     observer.observe(element);
     fit();
-    return () => { observer.disconnect(); clearTimeout(timer); };
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+    };
   }, [fitView, shape]);
   const onNodesChange = useCallback(
     (changes: NodeChange<CardNode>[]) =>

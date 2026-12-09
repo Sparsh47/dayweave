@@ -690,7 +690,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.book-graph-canvas .react-flow__minimap { width: 108px; height: 70px; }
+.book-graph-canvas .react-flow__minimap-svg { width: 100%; height: 100%; }
 @media (max-width: 650px) {
+  .book-graph-canvas .react-flow__minimap {
+    width: 96px;
+    height: 66px;
+  }
+  .book-graph-canvas .react-flow__minimap-svg {
+    width: 100%;
+    height: 100%;
+  }
   .bk-page-head {
     margin-bottom: 1.2rem;
   }
