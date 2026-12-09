@@ -159,6 +159,9 @@ function BookForm({ book, onClose }: { book?: Book; onClose: () => void }) {
   const [title, setTitle] = useState(book?.title || ""),
     [author, setAuthor] = useState(book?.author || "");
   const [status, setStatus] = useState<Status>(book?.status || "Reading");
+  // Compare edits with the counts shown when this dialog opened, even after a refresh.
+  const [initialCounts] = useState(() => book && originalCounts(book));
+  const hasPriorReading = !!book && (book.readingCompleted > 0 || (book.readingTotal === null && book.progress > 0));
   const [unit, setUnit] = useState<ReadingUnit>(book?.readingUnit === "pages" ? "pages" : "chapters");
   const [totalText, setTotalText] = useState(book?.readingTotal?.toString() ?? "");
   const [readText, setReadText] = useState(
@@ -184,9 +187,9 @@ function BookForm({ book, onClose }: { book?: Book; onClose: () => void }) {
         title,
         author,
         status,
-        ...(!book || !sameCounts(book, counts) ? {
+        ...(!initialCounts || !sameCounts(initialCounts, counts) ? {
           reading: counts,
-          previousReading: book && originalCounts(book),
+          previousReading: initialCounts,
         } : {}),
         tags: tags
           .split(",")
@@ -255,7 +258,7 @@ function BookForm({ book, onClose }: { book?: Book; onClose: () => void }) {
                 <select value={unit} onChange={(e) => {
                   setUnit(e.target.value as ReadingUnit);
                   setTotalText("");
-                  setReadText(book?.readingCompleted ? "" : "0");
+                  setReadText(hasPriorReading ? "" : "0");
                 }}>
                   <option value="chapters">Chapters</option>
                   <option value="pages">Pages</option>
