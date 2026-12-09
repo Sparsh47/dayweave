@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">Dayweave</title>
+  <desc id="desc">A self-hosted workspace for habits, reading notes, and daily planning. Fine contour lines trace a green mountain valley beneath a rising sun.</desc>
+  <defs>
+    <path id="fir" d="M-1 2v-5l-9 1 6-7-4 1 6-8-4 1 6-13 6 13-4-1 6 8-4-1 6 7-9-1v5z"/>
+    <clipPath id="panel"><rect x="527" y="27" width="646" height="306" rx="2"/></clipPath>
+  </defs>
+  <rect width="1200" height="360" fill="#f6f4e9"/>
+  <rect x="11.5" y="11.5" width="1177" height="337" rx="4" fill="none" stroke="#bcc7b7"/>
+  <g transform="translate(62 62) scale(.87)"><rect width="64" height="64" rx="16" fill="#e4eee1"/>
+  <g transform="rotate(-45 32 32)" fill="none" stroke="#244f41" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="8" y="24.5" width="48" height="15" rx="7.5"/>
+    <path d="M39.5 16a7.5 7.5 0 0 0-15 0v32a7.5 7.5 0 0 0 15 0z"/>
+    <path d="M18.7 24.5h11.6M33.7 39.5h11.6M39.5 18.7v11.6M24.5 33.7v11.6" stroke="#e4eee1" stroke-width="8.8" stroke-linecap="butt"/>
+    <path d="M17.5 24.5h14M32.5 39.5h14M39.5 17.5v14M24.5 32.5v14" stroke-linecap="butt"/>
+  </g></g>
+  <text x="60" y="203" font-family="Georgia, 'Times New Roman', serif" font-size="87" letter-spacing="-4.5" fill="#244f41">Dayweave</text>
+  <g fill="#425c50" font-family="Arial, Helvetica, sans-serif" font-size="22"><text x="65" y="253">A self-hosted workspace for habits,</text><text x="65" y="284">reading notes, and daily planning.</text></g>
+  <g clip-path="url(#panel)"><rect x="527" y="27" width="646" height="306" fill="#e9eee0"/><g transform="translate(545 28) scale(1.01)"><g id="landscape" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Low winter sun, drawn with ruled lines. -->
+    <g fill="none" stroke="#a3764f" stroke-width="1.4">
+      <circle cx="442" cy="77" r="26" fill="#edcea4"/>
+      <path d="M417 83h50m-48 6h46m-41 6h35m-26 6h16"/>
+    </g>
+    <g fill="none" stroke="#97a895" stroke-width="1.1"><path d="M67 82c11-4 20-4 29-2m-18-5c4-1 8-1 12 0m220-33c13-4 27-3 37-1m-7 6c11-3 22-2 31 0"/></g>
+    <!-- A broken, snow-lined ridgeline in the far valley. -->
+    <path d="M-8 161l52-14 37-26 19 7 29-24 14 8 35-28 21 13 23-27 10 5 14-18 29 23 12-3 43 33 15-12 15 7 21-21 25 14 21-21 33 19 17-8 37 25 21-7 50 19 56-12v91H-8z" fill="#d1ddcb" stroke="#829887" stroke-width="1.7"/>
+    <g fill="none" stroke="#8ca08e" stroke-width="1.2"><path d="m117 123 12-19 8 22 7-8 8 5m3-16 23-23-8 23 15-12 10 16m30-39-13 28 13-12 4 8 17-39-3 22 8-3 13 19-3-12 13 10m90 12 17-21-3 13 5-2 16 13m28-31-9 17 11-7 12 12m26-12 13 14"/></g>
+    <!-- Broad midground with close-set contour strokes. -->
+    <path d="M-12 173C55 143 100 161 153 151s80-33 130-22 79 22 132 12 93-31 160-26l74 18v96H-12z" fill="#bdcfb9" stroke="#819986" stroke-width="1.7"/>
+    <g fill="none" stroke="#91ab97" stroke-width="1.05"><path d="M-5 179c74-34 121-3 186-31s112-11 164-1 93-15 162-24m-493 58c56-19 93-4 145-22m77-20c33-11 66 1 97 6m96-1c46-6 93-27 144-22M24 183c32-11 63-8 95-11m372-34c33-10 68-17 99-11"/></g>
+    <path d="M-46 203c118-30 147 1 245-30s181-40 356 9l96 29v125H-46z" fill="#dce5ca" stroke="#6d8a72" stroke-width="2"/>
+    <g fill="none" stroke="#849b77" stroke-width="1.15" opacity=".82"><path d="M-44.4 210.3 C74.4 178.3 106.9 208.0 206.7 179.0 S388.9 138.1 563.6 188.4"/>
+      <path d="M-42.8 217.5 C76.8 183.5 112.9 212.0 214.5 185.0 S397.7 143.3 572.2 194.8"/>
+      <path d="M-41.2 224.8 C79.2 188.8 118.8 216.0 222.2 191.0 S406.6 148.4 580.8 201.2"/>
+      <path d="M-39.6 232.1 C81.6 194.1 124.7 220.0 229.9 197.0 S415.5 153.5 589.4 207.6"/>
+      <path d="M-38.0 239.3 C84.0 199.3 130.7 224.0 237.7 203.0 S424.3 158.7 598.0 214.0"/>
+      <path d="M-36.4 246.6 C86.4 204.6 136.6 228.0 245.4 209.0 S433.2 163.8 606.6 220.4"/>
+      <path d="M-34.8 253.9 C88.8 209.9 142.5 232.0 253.1 215.0 S442.1 168.9 615.2 226.8"/>
+      <path d="M-33.2 261.1 C91.2 215.1 148.5 236.0 260.9 221.0 S450.9 174.1 623.8 233.2"/>
+      <path d="M-31.6 268.4 C93.6 220.4 154.4 240.0 268.6 227.0 S459.8 179.2 632.4 239.6"/>
+      <path d="M-30.0 275.7 C96.0 225.7 160.3 244.0 276.3 233.0 S468.7 184.3 641.0 246.0"/>
+      <path d="M-28.4 282.9 C98.4 230.9 166.3 248.0 284.1 239.0 S477.5 189.5 649.6 252.4"/>
+      <path d="M-26.8 290.2 C100.8 236.2 172.2 252.0 291.8 245.0 S486.4 194.6 658.2 258.8"/>
+      <path d="M-25.2 297.5 C103.2 241.5 178.1 256.0 299.5 251.0 S495.3 199.7 666.8 265.2"/>
+      <path d="M-23.6 304.7 C105.6 246.7 184.1 260.0 307.3 257.0 S504.1 204.9 675.4 271.6"/>
+      <path d="M-22.0 312.0 C108.0 252.0 190.0 264.0 315.0 263.0 S513.0 210.0 684.0 278.0"/></g>
+    <!-- Pine silhouettes sit above the nearest ridge. -->
+    <g fill="#486d59"><use xlink:href="#fir" transform="translate(472 206) scale(.68)"/><use xlink:href="#fir" transform="translate(484 202) scale(.94)"/><use xlink:href="#fir" transform="translate(499 200) scale(.52)"/><use xlink:href="#fir" transform="translate(519 197) scale(.76)"/><use xlink:href="#fir" transform="translate(539 197) scale(.52)"/><use xlink:href="#fir" transform="translate(550 197) scale(.59)"/><use xlink:href="#fir" transform="translate(584 195) scale(.88)"/><use xlink:href="#fir" transform="translate(600 195) scale(1.05)"/></g>
+    <path d="M193 320c125-51 233-137 377-127 36 2 60 7 88 17v130H193z" fill="#92ac92" stroke="#587b62" stroke-width="2"/>
+    <g fill="none" stroke="#6d8f76" stroke-width="1.25"><path d="M205.2 315.6 C343.2 259.8 425.8 223.7 647 226.3"/>
+      <path d="M210.3 318.2 C342.5 263.7 421.7 229.3 647 233.7"/>
+      <path d="M215.5 320.8 C341.8 267.5 417.5 235.0 647 241.0"/>
+      <path d="M220.7 323.3 C341.0 271.3 413.3 240.7 647 248.3"/>
+      <path d="M225.8 325.9 C340.2 275.2 409.2 246.3 647 255.7"/>
+      <path d="M231.0 328.5 C339.5 279.0 405.0 252.0 647 263.0"/>
+      <path d="M236.2 331.1 C338.8 282.8 400.8 257.7 647 270.3"/>
+      <path d="M241.3 333.7 C338.0 286.7 396.7 263.3 647 277.7"/>
+      <path d="M246.5 336.2 C337.2 290.5 392.5 269.0 647 285.0"/>
+      <path d="M251.7 338.8 C336.5 294.3 388.3 274.7 647 292.3"/>
+      <path d="M256.8 341.4 C335.8 298.2 384.2 280.3 647 299.7"/></g>
+  </g></g></g>
+</svg>
