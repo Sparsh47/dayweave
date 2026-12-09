@@ -1,0 +1,33 @@
+# Dayweave architecture
+
+Dayweave keeps one household owner's planner, habit journal and reading notes in a PostgreSQL database. The initial relational design lives in [the Prisma schema](../prisma/schema.prisma).
+
+## Source map
+
+```text
+prisma/                   Schema and ordered SQL migrations
+src/app/                  Next.js App Router, metadata, styles and login
+  api/auth/               First-run registration, sign-in and sign-out
+  api/workspace/          Authenticated snapshots and feature mutations
+  api/search/             Cross-entity PostgreSQL search
+  api/backup/             Portable JSON and Markdown downloads and restore
+src/components/           Workspace provider, dashboard, navigation, editor and pickers
+src/features/
+  habits/                 Exact month grid, independent logs and streaks
+  timetable/              Recurrences, local-time slots, focus and daily recap
+  books/                  Library, notes, heading extraction and flowcharts
+  links/                  Entity links, backlinks and inline reference sync
+  settings/               Personalization and backup controls
+src/lib/                  Database, session handling, preferences and date helpers
+public/brand/             Original mark, wordmark and cover artwork
+```
+
+## Request and storage model
+
+A Next.js route handler resolves the owner from an opaque session cookie and scopes every query and mutation to that user. Private LAN mode resolves the local owner directly. The workspace reads its PostgreSQL snapshot with GET /api/workspace?date=YYYY-MM-DD. The serialized snapshot includes settings (the preferences object), activities, logs, books, headings, rules, slots, templates, entities and links. POST /api/workspace accepts an action and payload, checks the request origin and delegates to the owning feature. The client refreshes its snapshot after writes and can apply an optimistic transformation immediately.
+
+Calendar dates are ISO civil-date strings. Slot starts are integer minutes after local midnight. A recurring rule uses its start date, recurrence JSON and an optional scheduled start. The unique rule/date occurrence key supports repeat materialization. Current time and the configured grace period determine active and skipped states without a background cron process. Explicit completions persist.
+
+A registry row supplies the stable identifier shared by each concrete activity, log, book, heading and slot. A date can use its registry row alone. Directed EntityLink edges have an origin so removing an inline mention preserves an independently created manual link. The reverse index supports backlinks. PostgreSQL full-text search indexes titles and extracted plain text. Tiptap JSON is the source for book headings and summaries. Graph layout metadata is kept separately from prose.
+
+The production image runs migrations before serving Next.js. Compose keeps PostgreSQL on its internal network and its files in a named volume. The JSON backup preserves entity IDs and content for restore. Markdown export provides human-readable copies for use outside Dayweave.
