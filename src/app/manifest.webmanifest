@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Dayweave · Personal workspace",
+  "short_name": "Dayweave",
+  "description": "A self-hosted field journal for daily plans, habits and connected reading notes.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f8f3",
+  "theme_color": "#f8f8f3",
+  "categories": ["productivity", "books"],
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
