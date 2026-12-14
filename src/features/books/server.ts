@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { syncInlineLinks } from "@/features/links/server";
+import { syncBookLinks } from "@/features/links/server";
 import {
   normalizeHeadings,
   outline,
@@ -94,7 +94,9 @@ export async function bookAction(
   userId: string,
   action: string,
   payload: Record<string, any>,
+  compact = false,
 ) {
+  const select = compact ? { id: true } : undefined;
   if (action === "book.create") {
     const values = metadata(payload);
     return db.$transaction(async (tx) => {
@@ -106,19 +108,25 @@ export async function bookAction(
           summary: [values.author, ...values.tags].join(" "),
         },
       });
-      return tx.book.create({ data: { id: entity.id, userId, ...values, ...readingFields(payload, values.status) } });
+      return tx.book.create({ select, data: { id: entity.id, userId, ...values, ...readingFields(payload, values.status) } });
     });
   }
   const id = String(payload.id || "");
   return db.$transaction(
     async (tx) => {
       // Serialize document/graph edits with metadata changes so that search and graph indexes agree.
-      const owned = await tx.$queryRaw<
-        { id: string }[]
-      >`SELECT "id" FROM "Book" WHERE "id"=${id} AND "userId"=${userId} FOR UPDATE`;
-      if (!owned.length) throw new Error("Book not found.");
-      const book = await tx.book.findUniqueOrThrow({ where: { id } });
+      const [owned] = await tx.$queryRaw<StoredReading[]>`
+        SELECT "readingCompleted", "readingTotal", "readingUnit", progress, status
+        FROM "Book" WHERE id = ${id} AND "userId" = ${userId} FOR UPDATE`;
+      if (!owned) throw new Error("Book not found.");
       if (action === "book.update") {
+        // A counter check-in shouldn't read or rewrite a cover or a document.
+        if (payload.reading && Object.keys(payload).every(key => ["id", "reading", "previousReading"].includes(key))) {
+          return tx.book.update({
+            select, where: { id }, data: readingFields(payload, owned.status, owned),
+          });
+        }
+        const book = await tx.book.findUniqueOrThrow({ where: { id } });
         const values = metadata({ ...book, ...payload });
         await tx.entity.update({
           where: { id },
@@ -131,7 +139,7 @@ export async function bookAction(
             ].join(" "),
           },
         });
-        return tx.book.update({ where: { id }, data: { ...values, ...readingFields(payload, values.status, book) } });
+        return tx.book.update({ select, where: { id }, data: { ...values, ...readingFields(payload, values.status, book) } });
       }
       const existing = await tx.bookHeading.findMany({
         where: { userId, bookId: id },
@@ -145,6 +153,7 @@ export async function bookAction(
       }
       if (action === "book.layout") {
         return tx.book.update({
+          select,
           where: { id },
           data: {
             layout: json(
@@ -167,40 +176,42 @@ export async function bookAction(
       const keep = new Set(items.map((h) => h.id));
       const oldIds = new Set(existing.map((h) => h.id));
       const removed = existing.filter((h) => !keep.has(h.id)).map((h) => h.id);
-      // Insert all identities before reconciling inline links (including forward references).
-      for (const item of items) {
-        const search = {
-          title: item.title,
-          summary: plainText({ type: "doc", content: item.blocks }),
-        };
-        if (!oldIds.has(item.id)) {
-          await tx.entity.create({
-            data: { id: item.id, userId, kind: "heading", ...search },
-          });
-        } else {
-          await tx.entity.update({ where: { id: item.id }, data: search });
-        }
-        const fields = {
-          title: item.title,
-          summary: item.summary,
-          level: item.level,
-          parentId: item.parentId,
-          position: item.position,
-        };
-        await tx.bookHeading.upsert({
-          where: { id: item.id },
-          create: { id: item.id, userId, bookId: id, ...fields },
-          update: fields,
-        });
+      // Reserve new identities first. A collision with another book or account
+      // must fail before updating the graph or resolving forward references.
+      const headings = items.map(({ blocks, ...fields }) => ({
+        ...fields, search: plainText({ type: "doc", content: blocks }),
+      }));
+      const created = headings.filter(h => !oldIds.has(h.id));
+      if (created.length) {
+        await tx.entity.createMany({ data: created.map(h => ({
+          id: h.id, userId, kind: "heading", title: h.title, summary: h.search,
+        })) });
+      }
+      // Send the outline as a set. PostgreSQL skips unchanged search and graph
+      // rows, so editing one paragraph doesn't rewrite every chapter.
+      if (headings.length) {
+        const rows = JSON.stringify(headings);
+        if (existing.length) await tx.$executeRaw`
+          UPDATE "Entity" e SET title = h.title, summary = h.search, "updatedAt" = CURRENT_TIMESTAMP
+          FROM jsonb_to_recordset(${rows}::jsonb) h(id text, title text, search text)
+          WHERE e.id = h.id AND e."userId" = ${userId} AND e.kind = 'heading'
+            AND (e.title, e.summary) IS DISTINCT FROM (h.title, h.search)`;
+        await tx.$executeRaw`
+          INSERT INTO "BookHeading" AS b (id, "userId", "bookId", title, summary, level, "parentId", position)
+          SELECT h.id, ${userId}, ${id}, h.title, h.summary, h.level, h."parentId", h.position
+          FROM jsonb_to_recordset(${rows}::jsonb) h(id text, title text, summary text, level int, "parentId" text, position int)
+          ON CONFLICT (id) DO UPDATE SET title = excluded.title, summary = excluded.summary,
+            level = excluded.level, "parentId" = excluded."parentId", position = excluded.position
+          WHERE b."userId" = ${userId} AND b."bookId" = ${id}
+            AND (b.title, b.summary, b.level, b."parentId", b.position) IS DISTINCT FROM
+                (excluded.title, excluded.summary, excluded.level, excluded."parentId", excluded.position)`;
       }
       if (removed.length)
         await tx.entity.deleteMany({ where: { userId, id: { in: removed } } });
-      await syncInlineLinks(tx, userId, id, doc);
-      for (const item of items)
-        await syncInlineLinks(tx, userId, item.id, {
-          type: "doc",
-          content: item.blocks,
-        });
+      await syncBookLinks(tx, userId, id, doc, items);
+      const book = await tx.book.findUniqueOrThrow({
+        where: { id }, select: { author: true, tags: true, layout: true },
+      });
       await tx.entity.update({
         where: { id },
         data: {
@@ -208,6 +219,7 @@ export async function bookAction(
         },
       });
       return tx.book.update({
+        select,
         where: { id },
         data: {
           notes: json(doc),

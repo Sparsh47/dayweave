@@ -78,6 +78,39 @@ test("compact snapshots and confirmed changes agree across recurring tasks, chec
     const full = await snapshot(id, day);
     assert.deepEqual(full.books[0].notes, notes);
     assert.equal(full.books[0].cover, "data:image/png;base64,YQ==");
+    await t.test("counter updates leave the document and cover intact and reject stale counts", async () => {
+      const previousReading = { readingUnit: "chapters", readingCompleted: 0, readingTotal: null };
+      const reading = { ...previousReading, readingCompleted: 1, readingTotal: 4 };
+      await bookAction(id, "book.update", { id: book.id, reading, previousReading }, true);
+      await assert.rejects(bookAction(id, "book.update", {
+        id: book.id, reading: { ...reading, readingCompleted: 2 }, previousReading,
+      }, true), /another device/);
+      const updated = (await snapshot(id, day)).books[0];
+      assert.equal(updated.progress, 25);
+      assert.equal(updated.cover, full.books[0].cover);
+      assert.deepEqual(updated.notes, full.books[0].notes);
+    });
+    await t.test("bulk updates resolve forward links, move headings and preserve explicit links", async () => {
+      const { linkAction } = await import("@/features/links/server");
+      await linkAction(id, "link.add", { sourceId: "chapter", targetId: habit.id });
+      const chapter = { type: "heading", attrs: { id: "chapter", level: 1 }, content: [{ type: "text", text: "Revised" }] };
+      const section = { type: "heading", attrs: { id: "child", level: 2 } };
+      const paragraph = { type: "paragraph", content: [{ type: "wikilink", attrs: { id: "child", label: "Section" } }] };
+      const save = async (content: object[]) => {
+        await bookAction(id, "book.notes", { id: book.id, notes: { type: "doc", content } }, true);
+        return applyChange(data, await readBookChange(id, book.id, true));
+      };
+      data = await save([chapter, paragraph, section]);
+      assert.equal(data.headings[1].parentId, "chapter");
+      assert.equal(data.entities.find(e => e.id === "chapter")?.title, "Revised");
+      assert.deepEqual(data.links.filter(l => l.sourceId === "chapter" && l.targetId === habit.id).map(l => l.origin), ["manual"]);
+      const edge = data.links.find(l => l.sourceId === "chapter" && l.targetId === "child");
+      assert.ok(edge);
+      data = await save([section, chapter, paragraph]);
+      assert.equal(data.headings[0].id, "child");
+      assert.equal(data.headings[0].parentId, null);
+      assert.ok(data.links.some(l => l.id === edge.id));
+    });
     await bookAction(id, "book.notes", { id: book.id, notes: { type: "doc", content: [] } });
     data = applyChange(data, await readBookChange(id, book.id, true));
     assert.equal(data.headings.length, 0);

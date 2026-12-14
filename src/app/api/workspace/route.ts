@@ -69,7 +69,7 @@ export async function POST(req: Request) {
       {
         habit: habitAction,
         time: timetableAction,
-        book: bookAction,
+        book: (id: string, name: string, values: Record<string, unknown>) => bookAction(id, name, values, compact),
         link: linkAction,
       } as Record<
         string,
