@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { readPreferences } from "./preferences";
+import type { WorkspaceChange } from "./workspace-changes";
 import type { WorkspaceData } from "./workspace-data";
 import { materializeDay } from "@/features/timetable/server";
 import { occursOn, validDateKey, type Recurrence } from "@/features/timetable/engine";
@@ -60,4 +61,33 @@ export async function snapshot(userId: string, date: string, compact = false) {
     data.entities.unshift({ ...day, createdAt: day.createdAt.toISOString(), updatedAt: day.updatedAt.toISOString() });
   }
   return data;
+}
+
+export async function readLogChange(userId: string, id: string) {
+  const [change] = await db.$queryRaw<WorkspaceChange[]>`
+    SELECT row_to_json(l) AS log,
+      (SELECT json_agg(e) FROM "Entity" e WHERE e."userId" = ${userId}
+        AND (e.id = l.id OR (e.kind = 'date' AND e.date = l.date))) AS entities,
+      ARRAY[l.id] AS "linkSources",
+      COALESCE((SELECT json_agg(k) FROM "EntityLink" k
+        WHERE k."userId" = ${userId} AND k."sourceId" = l.id), '[]') AS links
+    FROM (SELECT ${logFields} FROM "HabitLog" WHERE id = ${id} AND "userId" = ${userId}) l`;
+  return change;
+}
+
+export async function readBookChange(userId: string, id: string, includeHeadings: boolean) {
+  const [change] = await db.$queryRaw<WorkspaceChange[]>`
+    WITH headings AS (
+      SELECT * FROM "BookHeading" WHERE "userId" = ${userId} AND "bookId" = ${id} AND ${includeHeadings}
+    ), sources AS (SELECT ${id}::text AS id UNION ALL SELECT id FROM headings)
+    SELECT row_to_json(b) AS book,
+      COALESCE((SELECT json_agg(h ORDER BY position) FROM headings h), '[]') AS headings,
+      (SELECT json_agg(e) FROM (SELECT ${entityFields} FROM "Entity"
+        WHERE "userId" = ${userId} AND id IN (SELECT id FROM sources)) e) AS entities,
+      ARRAY(SELECT id FROM sources) AS "linkSources",
+      COALESCE((SELECT json_agg(k) FROM "EntityLink" k WHERE k."userId" = ${userId}
+        AND k."sourceId" IN (SELECT id FROM sources)), '[]') AS links
+    FROM (SELECT ${bookFields} FROM "Book" WHERE id = ${id} AND "userId" = ${userId}) b`;
+  if (change && !includeHeadings) delete change.headings;
+  return change;
 }

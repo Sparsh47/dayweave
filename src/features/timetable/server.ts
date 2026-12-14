@@ -9,6 +9,7 @@ import { builtInTemplates } from './templates'
 
 type Tx = Prisma.TransactionClient
 type Block = { title: string; category: string; startMinute: number | null; duration: number; activityId: string | null; bookId: string | null }
+const slotChangeFields = { id: true, startMinute: true, duration: true, done: true, updatedAt: true } as const
 const emptyDoc = { type: 'doc', content: [{ type: 'paragraph' }] }
 
 function dateValue(value: unknown) {
@@ -143,14 +144,20 @@ export async function timetableAction(userId: string, action: string, payload: a
     const slot = await tx.timeSlot.findFirstOrThrow({ where: { id, userId } })
     if (action === 'time.done') {
       if (typeof payload.done !== 'boolean') throw new Error('Choose a completion state.')
-      await tx.timeSlot.update({ where: { id }, data: { done: payload.done } })
+      const updated = await tx.timeSlot.update({ where: { id }, data: { done: payload.done }, select: slotChangeFields })
+      let logId: string | undefined
       if (payload.done && slot.activityId) {
         const prefs = (await tx.settings.findUnique({ where: { userId } }))?.preferences as { autoSync?: boolean } | null
-        if (prefs?.autoSync !== false) await setHabitCompletion(tx, userId, slot.activityId, slot.date, true)
+        if (prefs?.autoSync !== false) logId = (await setHabitCompletion(tx, userId, slot.activityId, slot.date, true)).id
       }
-      return
+      return { slot: updated, logId }
     }
-    if (action === 'time.edit' || action === 'time.move') {
+    if (action === 'time.move') {
+      const { startMinute, duration } = blockValues({ ...slot, ...payload })
+      const updated = await tx.timeSlot.update({ where: { id }, data: { startMinute, duration }, select: slotChangeFields })
+      return { slot: updated }
+    }
+    if (action === 'time.edit') {
       const values = blockValues({ ...slot, ...payload })
       await verifyTargets(tx, userId, values)
       const notes = validateNotes(payload.notes ?? slot.notes ?? emptyDoc)

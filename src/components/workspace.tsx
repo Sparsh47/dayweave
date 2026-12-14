@@ -13,7 +13,8 @@ import { X } from "lucide-react";
 import type { View, WorkspaceData } from "@/lib/workspace-data";
 import { accentColors } from "@/lib/contrast";
 import { views } from "@/lib/workspace-data";
-import { localDateKey, validDateKey } from "@/features/timetable/engine";
+import { applyChange } from "@/lib/workspace-changes";
+import { localDateKey, validDateKey, occursOn, type Recurrence } from "@/features/timetable/engine";
 export type { WorkspaceData, View } from "@/lib/workspace-data";
 type Transform = (data: WorkspaceData) => WorkspaceData;
 type Context = {
@@ -88,16 +89,34 @@ export function WorkspaceProvider({
       ),
     [],
   );
+  const lastRead = useRef(0);
   const refresh = useCallback(async () => {
     const rev = ++version.current;
-    const next = await request(
-      "/api/workspace?compact=1&date=" + encodeURIComponent(dateRef.current),
-    );
-    if (rev === version.current) {
-      base.current = next;
-      paint();
-    }
+    const read = async () => {
+      if (rev !== version.current) return;
+      const next = await request(
+        "/api/workspace?compact=1&date=" + encodeURIComponent(dateRef.current),
+      );
+      if (rev === version.current) {
+        base.current = next;
+        lastRead.current = Date.now();
+        paint();
+      }
+    };
+    // A late refresh must never overwrite a more recent confirmed save.
+    const work = queue.current.then(read, read);
+    queue.current = work.catch(() => {});
+    return work;
   }, [paint]);
+  useEffect(() => {
+    lastRead.current = Date.now();
+    function onFocus() {
+      if (Date.now() - lastRead.current > 60_000)
+        void refresh().catch(e => notify(e.message));
+    }
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refresh]);
   const setDate = useCallback(
     (value: string) => {
       if (!validDateKey(value) || dateRef.current === value) return;
@@ -106,7 +125,12 @@ export function WorkspaceProvider({
       const url = new URL(location.href);
       url.searchParams.set("date", value);
       history.replaceState(null, "", url);
-      void refresh().catch((e) => notify(e.message));
+      const snapshot = base.current;
+      const existing = new Set(snapshot.slots.filter(s => s.date === value).map(s => s.ruleId));
+      const needsSchedule = snapshot.rules.some(rule => !rule.archived && !existing.has(rule.id)
+        && occursOn(rule.startDate, rule.recurrence as Recurrence, value));
+      if (needsSchedule || Date.now() - lastRead.current > 60_000)
+        void refresh().catch((e) => notify(e.message));
     },
     [refresh],
   );
@@ -160,13 +184,19 @@ export function WorkspaceProvider({
       }
       const run = async () => {
         try {
-          const result = await request("/api/workspace", {
+          const response = await request("/api/workspace", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action, payload }),
+            body: JSON.stringify({ action, payload, compact: true }),
           });
-          await refresh();
-          return result;
+          if (response.changes) {
+            base.current = applyChange(base.current, response.changes);
+          } else {
+            // The save succeeded even if reading back the changes failed.
+            if (optimistic) base.current = optimistic(base.current);
+            void refresh().catch(() => notify("Saved. Refresh to see the latest changes."));
+          }
+          return response.result ?? response;
         } catch (e) {
           notify(e instanceof Error ? e.message : "Could not save.");
           throw e;

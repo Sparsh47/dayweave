@@ -29,6 +29,7 @@ import {
   type ActivityRow,
   type LogRow,
   dateKey,
+  validDate,
   docText,
   emptyDoc,
   monthDates,
@@ -119,10 +120,18 @@ export default function Habits() {
     );
   }, [activities, logs, today]);
   const selectedEntity = entities.find((e) => e.id === selection);
-  const selectedLog = logs.find((l) => l.id === selection);
+  const draftDate = selection?.startsWith("entry:") ? selection.slice(6, 16) : null;
+  const draftActivity = selection?.slice(17);
+  const draftLog = validDate(draftDate) && draftActivity && activityById.has(draftActivity)
+    ? byCell.get(key(draftActivity, draftDate)) ?? {
+        id: "", date: draftDate, activityId: draftActivity, done: false, notes: emptyDoc,
+      }
+    : null;
+  const selectedLog = draftLog || logs.find(l => l.id === selection);
   const selectedActivity = selection ? activityById.get(selection) : undefined;
   const selectedDay =
-    selectedEntity?.kind === "date" ? selectedEntity.date : null;
+    selectedEntity?.kind === "date" ? selectedEntity.date :
+      selection?.startsWith("day:") && validDate(selection.slice(4)) ? selection.slice(4) : null;
   const newHabit = selection === "new";
   const showSheet = !!(
     newHabit ||
@@ -175,22 +184,13 @@ export default function Habits() {
   async function openDay(date: string) {
     selectDate(date);
     const known = entities.find((e) => e.kind === "date" && e.date === date);
-    if (known) {
-      navigate("habits", known.id);
-      return;
-    }
-    const row = await mutate("habit.ensureDate", { date });
-    navigate("habits", row.id);
+    navigate("habits", known?.id ?? "day:" + date);
   }
 
   async function openLog(activityId: string, date: string) {
     const known = byCell.get(key(activityId, date));
-    if (known && !known.id.startsWith("pending-")) {
-      navigate("habits", known.id);
-      return;
-    }
-    const row = await mutate("habit.ensureLog", { activityId, date });
-    navigate("habits", row.id);
+    const existing = known && !known.id.startsWith("pending-") && !known.id.startsWith("optimistic-");
+    navigate("habits", existing ? known.id : "entry:" + date + ":" + activityId);
   }
 
   async function toggle(activityId: string, date: string) {
@@ -617,12 +617,12 @@ export default function Habits() {
                 />
               )}
               {selectedLog && (
-                <DocumentLoader key={selectedLog.id} id={selectedLog.id} kind="log" notes={selectedLog.notes}>
+                <DocumentLoader key={selection} id={selectedLog.id} kind="log" notes={selectedLog.notes}>
                   {notes => <LogSheet log={{ ...selectedLog, notes }}
                     toggle={() => toggle(selectedLog.activityId, selectedLog.date)} />}
                 </DocumentLoader>
               )}
-              {selectedDay && selectedEntity && (
+              {selectedDay && (
                 <div className="habit-sheet-body">
                   <h3>Daily habits</h3>
                   {active.length === 0 && <p>No active habits.</p>}
@@ -669,7 +669,7 @@ export default function Habits() {
                         <ArrowRight size={15} />
                       </button>
                     ))}
-                  <LinkedItems entityId={selectedEntity.id} />
+                  {selectedEntity && <LinkedItems entityId={selectedEntity.id} />}
                 </div>
               )}
             </motion.div>

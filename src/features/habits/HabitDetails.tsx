@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
 import {
   Activity,
@@ -288,15 +288,19 @@ export function LogSheet({
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [dirty, setDirty] = useState(false);
+  const revision = useRef(0);
+  const persisted = log.id && !log.id.startsWith("pending-") && !log.id.startsWith("optimistic-");
   function save() {
     setFeedback("");
     setBusy(true);
+    const saving = revision.current;
     void mutate("habit.saveLog", {
       activityId: log.activityId,
       date: log.date,
       notes: doc,
     })
       .then(() => {
+        if (saving !== revision.current) return;
         setDirty(false);
         setFeedback("Journal saved.");
       })
@@ -326,6 +330,7 @@ export function LogSheet({
       <RichEditor
         value={doc}
         onChange={(value) => {
+          revision.current++;
           setDoc(value);
           setDirty(true);
           setFeedback("");
@@ -342,7 +347,7 @@ export function LogSheet({
         </button>
         <span role="status">{feedback}</span>
       </div>
-      <LinkedItems entityId={log.id} />
+      {persisted && <LinkedItems entityId={log.id} />}
     </div>
   );
 }

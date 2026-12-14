@@ -1,5 +1,5 @@
 import { currentUser, sameOrigin } from "@/lib/auth";
-import { snapshot } from "@/lib/snapshot";
+import { readBookChange, readLogChange, readWorkspace, snapshot } from "@/lib/snapshot";
 import { db } from "@/lib/db";
 import { readPreferences } from "@/lib/preferences";
 import { validDateKey } from "@/features/timetable/engine";
@@ -35,6 +35,7 @@ export async function POST(req: Request) {
   )
     return failure("Invalid workspace request.", 400);
   const { action, payload } = body;
+  const compact = body.compact === true;
   try {
     if (action === "settings.save") {
       const result = await db.$transaction(async (tx) => {
@@ -52,10 +53,12 @@ export async function POST(req: Request) {
           update: { preferences },
         });
       });
-      return Response.json(result.preferences);
+      return Response.json(compact ? { changes: { settings: result.preferences }, result: result.preferences } : result.preferences);
     }
-    if (action === "sample.add")
-      return Response.json(await addSampleDay(user.id, payload.date));
+    if (action === "sample.add") {
+      const result = await addSampleDay(user.id, payload.date);
+      return compact ? changed(user.id, action, result) : Response.json(result);
+    }
     const run = (
       {
         habit: habitAction,
@@ -76,7 +79,10 @@ export async function POST(req: Request) {
       !["habit", "time", "book", "link"].includes(action.split(".")[0])
     )
       return failure("Unknown workspace action.", 400);
-    return Response.json((await run(user.id, action, payload)) ?? { ok: true });
+    const result = await run(user.id, action, payload);
+    if (compact) return changed(user.id, action, result);
+    if (action === "time.done" || action === "time.move") return Response.json({ ok: true });
+    return Response.json(result ?? { ok: true });
   } catch (error) {
     if (error instanceof Error && !error.name.startsWith("Prisma"))
       return failure(error.message, 400);
@@ -89,5 +95,31 @@ export async function POST(req: Request) {
       "The change could not be saved. Refresh your workspace and try again.",
       409,
     );
+  }
+}
+
+// The write has committed by this point. A failed follow-up read must never
+// tell the browser to repeat a successful create.
+async function changed(userId: string, action: string, result: any) {
+  const receipt = result?.id ? { id: result.id } : result ?? { ok: true };
+  try {
+    if (action === "habit.ensureDate")
+      return Response.json({ result, changes: { entities: [result] } });
+    if (["habit.setDone", "habit.ensureLog", "habit.saveLog"].includes(action))
+      return Response.json({ result: receipt, changes: await readLogChange(userId, result.id) });
+    if (action === "time.done" || action === "time.move") {
+      const habit = result.logId ? await readLogChange(userId, result.logId) : {};
+      return Response.json({ result: { ok: true }, changes: { ...habit, slot: result.slot } });
+    }
+    if (action.startsWith("book.") && action !== "book.delete")
+      return Response.json({ result: receipt, changes: await readBookChange(userId, result.id, action === "book.notes") });
+    if (action === "link.add" || action === "link.remove") {
+      const links = await db.entityLink.findMany({ where: { userId, sourceId: result.sourceId } });
+      return Response.json({ result, changes: { linkSources: [result.sourceId], links } });
+    }
+    return Response.json({ result: receipt, changes: { snapshot: await readWorkspace(userId, true) } });
+  } catch (error) {
+    console.error("Could not read back workspace change", action, error instanceof Error ? error.name : "error");
+    return Response.json({ result: receipt });
   }
 }
