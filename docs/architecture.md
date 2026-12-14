@@ -29,7 +29,7 @@ A Next.js route handler resolves the signed-in account from an opaque session co
 
 Most writes return the changed records in the response. The client updates its last confirmed state and reapplies pending optimistic edits in order. Structural changes can return a full compact snapshot. The client refreshes stale data on focus and requests missing recurring tasks when the day changes.
 
-An account’s date entity holds its daily journal text in the summary field. Autosave compares the previous value under the same per-day transaction lock used for check-ins. When another client has edited the entry, the server returns the stored text so the writer can resolve the conflict.
+An account’s date entity holds its daily journal text in the summary field. The first save uses the same per-day transaction lock as check-ins. Later autosaves compare the previous text and update the entry atomically. When another client has edited the entry, the server returns the stored text so the writer can resolve the conflict.
 
 Calendar dates are ISO civil-date strings. Slot starts are integer minutes after local midnight. A recurring rule uses its start date, recurrence JSON and an optional scheduled start. The unique rule/date occurrence key supports repeat materialization. Current time and the configured grace period determine active and skipped states without a background cron process. Explicit completions persist.
 

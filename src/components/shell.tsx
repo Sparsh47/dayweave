@@ -39,7 +39,7 @@ function loading() {
   return <div className="view-loading" role="status">Opening…</div>;
 }
 const Habits = dynamic(pages.habits, { loading });
-const Timetable = dynamic(pages.timetable, { loading });
+const Timetable = dynamic(pages.timetable, { loading, ssr: false });
 const Books = dynamic(pages.books, { loading });
 const Settings = dynamic(pages.settings, { loading });
 function prepareView(view: View) {

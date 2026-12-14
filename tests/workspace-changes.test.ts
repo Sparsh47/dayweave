@@ -61,6 +61,19 @@ test("compact snapshots and confirmed changes agree across recurring tasks, chec
     data = applyChange(data, { ...log, slot: JSON.parse(JSON.stringify(completed.slot)) });
     assert.equal(data.logs[0].done, true);
     assert.equal(data.slots.find(s => s.date === day)?.done, true);
+    await t.test("simultaneous check-in and first journal save share a single habit log", async () => {
+      const target = { activityId: habit.id, date: "2026-12-16" };
+      const notes = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Noticed" }] }] };
+      const [checked, written] = await Promise.all([
+        habitAction(id, "habit.setDone", { ...target, done: true }),
+        habitAction(id, "habit.saveLog", { ...target, notes }),
+      ]);
+      assert.equal(checked.id, written.id);
+      const rows = await db.habitLog.findMany({ where: { userId: id, ...target } });
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].done, true);
+      assert.deepEqual(rows[0].notes, notes);
+    });
     const book = await bookAction(id, "book.create", { title: "Read", cover: "data:image/png;base64,YQ==" });
     const notes = { type: "doc", content: [
       { type: "heading", attrs: { id: "chapter", level: 1 }, content: [{ type: "text", text: "Chapter 1" }] },

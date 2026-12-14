@@ -33,7 +33,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { useWorkspace } from "@/components/workspace";
 import DocumentLoader from "@/components/document-loader";
-import RichEditor from "@/components/rich-editor";
+import RichEditor, { prepareEditor } from "@/components/note-editor";
 import LinkedItems from "@/components/linked-items";
 import type { WorkspaceData } from "@/lib/workspace-data";
 import { emptyDoc, outline, type DocNode, type Layout } from "./document";
@@ -456,6 +456,8 @@ function BookLibrary({
           {filtered.map((book) => (
             <button
               className="bk-shelf-card"
+              onPointerEnter={prepareEditor}
+              onFocus={prepareEditor}
               key={book.id}
               onClick={() => navigate("books", book.id)}
             >

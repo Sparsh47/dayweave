@@ -22,7 +22,7 @@ import {
   Target,
 } from "lucide-react";
 import { useWorkspace } from "@/components/workspace";
-import RichEditor from "@/components/rich-editor";
+import RichEditor from "@/components/note-editor";
 import LinkedItems from "@/components/linked-items";
 import { type ActivityRow, type LogRow, emptyDoc } from "./calendar";
 const fmt = (date: string, pattern: string) => format(parseISO(date), pattern);

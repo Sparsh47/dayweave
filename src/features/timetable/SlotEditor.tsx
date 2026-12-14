@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Check, Clock3, CalendarDays, Trash2 } from 'lucide-react'
 import { useWorkspace } from '@/components/workspace'
-import RichEditor from '@/components/rich-editor'
+import RichEditor from '@/components/note-editor'
 import LinkedItems from '@/components/linked-items'
 import TimetableDialog from './dialog'
 import { formatClock, recurrenceLabels, type RecurrenceType } from './engine'

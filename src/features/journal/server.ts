@@ -10,6 +10,19 @@ export async function saveJournal(userId: string, payload: Record<string, unknow
     throw new Error("Choose a date and enter some text.");
   if (text.length > 100000) throw new Error("Keep this entry under 100,000 characters.");
 
+  // Once an entry exists, compare and write in one statement. PostgreSQL
+  // rechecks the previous text after waiting for any concurrent writer.
+  if (previous !== "") {
+    const where = { userId, kind: "date", date };
+    const [day] = await db.entity.updateManyAndReturn({
+      where: { ...where, summary: previous }, data: { summary: text },
+    });
+    if (day) return { day, conflict: false };
+    const saved = await db.entity.findFirst({ where });
+    if (!saved) throw new Error("This day was removed. Reopen your workspace.");
+    return { day: saved, conflict: saved.summary !== text };
+  }
+
   return db.$transaction(async tx => {
     // This takes the same per-user, per-day lock used by check-ins and scheduling.
     const day = await ensureDateEntity(tx, userId, date);

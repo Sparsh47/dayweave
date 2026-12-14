@@ -141,17 +141,19 @@ export async function timetableAction(userId: string, action: string, payload: a
       return
     }
     const id = stringValue(payload.id)
-    const slot = await tx.timeSlot.findFirstOrThrow({ where: { id, userId } })
     if (action === 'time.done') {
       if (typeof payload.done !== 'boolean') throw new Error('Choose a completion state.')
-      const updated = await tx.timeSlot.update({ where: { id }, data: { done: payload.done }, select: slotChangeFields })
+      const { activityId, date, ...updated } = await tx.timeSlot.update({
+        where: { id, userId }, data: { done: payload.done }, select: { ...slotChangeFields, activityId: true, date: true },
+      })
       let logId: string | undefined
-      if (payload.done && slot.activityId) {
+      if (payload.done && activityId) {
         const prefs = (await tx.settings.findUnique({ where: { userId } }))?.preferences as { autoSync?: boolean } | null
-        if (prefs?.autoSync !== false) logId = (await setHabitCompletion(tx, userId, slot.activityId, slot.date, true)).id
+        if (prefs?.autoSync !== false) logId = (await setHabitCompletion(tx, userId, activityId, date, true)).id
       }
       return { slot: updated, logId }
     }
+    const slot = await tx.timeSlot.findFirstOrThrow({ where: { id, userId } })
     if (action === 'time.move') {
       const { startMinute, duration } = blockValues({ ...slot, ...payload })
       const updated = await tx.timeSlot.update({ where: { id }, data: { startMinute, duration }, select: slotChangeFields })

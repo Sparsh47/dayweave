@@ -90,7 +90,8 @@ export default function Timetable() {
     </aside></div>
     {!tool&&error&&<p role="alert" className="tt-error">{error}</p>}
     {editor && ('slot' in editor
-      ? <DocumentLoader key={editor.slot.id} kind="slot" id={editor.slot.id} notes={editor.slot.notes}>
+      ? <DocumentLoader key={editor.slot.id} kind="slot" id={editor.slot.id} notes={editor.slot.notes}
+          fallback={status => <TimetableDialog title={editor.slot.title} onClose={closeEditor}>{status}</TimetableDialog>}>
           {notes => <SlotEditor slot={{...editor.slot, notes}} day={editor.slot.date} minute={null} onClose={closeEditor}/>}
         </DocumentLoader>
       : <SlotEditor key={date+':'+editor.minute} day={date} minute={editor.minute} preselect={parts.length===3?{kind:parts[1],id:parts[2]}:undefined} onClose={closeEditor}/>)}

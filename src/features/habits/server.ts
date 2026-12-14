@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Prisma } from "@prisma/client";
+import { Prisma, type HabitLog } from "@prisma/client";
 import { format, parseISO } from "date-fns";
 import { db } from "@/lib/db";
 import { syncInlineLinks } from "@/features/links/server";
@@ -63,16 +63,23 @@ export async function ensureHabitLog(
   userId: string,
   activityId: string,
   date: string,
+  done?: boolean,
 ) {
   checkDate(date);
+  if (typeof activityId !== "string") throw new Error("Choose a habit.");
+  // Existing check-ins and journal writes change independent columns.
+  const where = { activityId_date: { activityId, date }, userId };
+  const existingLog = (log: HabitLog) => done === undefined ? log :
+    tx.habitLog.update({ where: { id: log.id, userId }, data: { done } });
+  const known = await tx.habitLog.findUnique({ where });
+  if (known) return existingLog(known);
   const activity = await getActivity(tx, userId, activityId);
+  // The date lock serializes all creations on that day. Check again in case
+  // another transaction inserted this log while we were waiting.
   await ensureDateEntity(tx, userId, date);
+  const existing = await tx.habitLog.findUnique({ where });
+  if (existing) return existingLog(existing);
   const id = stableId("log", userId, activityId, date);
-  await lock(tx, id);
-  const existing = await tx.habitLog.findUnique({
-    where: { activityId_date: { activityId, date } },
-  });
-  if (existing) return existing;
   await tx.entity.create({
     data: {
       id,
@@ -82,7 +89,7 @@ export async function ensureHabitLog(
       title: `${activity.name} · ${date}`,
     },
   });
-  return tx.habitLog.create({ data: { id, userId, date, activityId } });
+  return tx.habitLog.create({ data: { id, userId, date, activityId, done } });
 }
 
 export async function setHabitCompletion(
@@ -93,8 +100,7 @@ export async function setHabitCompletion(
   done: boolean,
 ) {
   if (typeof done !== "boolean") throw new Error("Choose a completion state.");
-  const log = await ensureHabitLog(tx, userId, activityId, date);
-  return tx.habitLog.update({ where: { id: log.id }, data: { done } });
+  return ensureHabitLog(tx, userId, activityId, date, done);
 }
 
 export async function habitAction(

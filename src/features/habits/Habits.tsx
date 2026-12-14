@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/components/workspace";
 import { HabitIcon, ActivityForm, LogSheet } from "./HabitDetails";
+import { prepareEditor } from "@/components/note-editor";
 import DocumentLoader from "@/components/document-loader";
 import LinkedItems from "@/components/linked-items";
 import {
@@ -330,6 +331,8 @@ export default function Habits() {
           <button
             className="habit-tool"
             aria-pressed={noteMode}
+            onPointerEnter={prepareEditor}
+            onFocus={prepareEditor}
             onClick={() => setNoteMode(!noteMode)}
           >
             <NotebookPen size={15} /> Journal mode
