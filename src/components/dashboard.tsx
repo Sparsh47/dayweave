@@ -105,10 +105,10 @@ export default function Dashboard() {
     !data.activities.length && !data.slots.length && !data.books.length;
   const hist = Array.from(
     { length: 7 },
-    (_, i) =>
-      data.logs.filter(
-        (l) => l.date === localDateKey(addDays(day, i - 6)) && l.done,
-      ).length,
+    (_, i) => {
+      const key = localDateKey(addDays(day, i - 6));
+      return data.logs.filter(l => l.date === key && l.done).length;
+    },
   );
   const widgets = data.settings.widgets;
   const current = now

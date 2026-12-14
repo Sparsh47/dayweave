@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/components/workspace";
 import { HabitIcon, ActivityForm, LogSheet } from "./HabitDetails";
+import DocumentLoader from "@/components/document-loader";
 import LinkedItems from "@/components/linked-items";
 import {
   type ActivityRow,
@@ -84,8 +85,11 @@ export default function Habits() {
     [activities],
   );
   const textByLog = useMemo(
-    () => new Map(logs.map((l) => [l.id, docText(l.notes)])),
-    [logs],
+    () => {
+      const summaries = new Map(data.entities.filter(e => e.kind === "log").map(e => [e.id, e.summary]));
+      return new Map(logs.map(l => [l.id, summaries.get(l.id) || docText(l.notes)]));
+    },
+    [logs, data.entities],
   );
   const visible = (
     archived ? activities.filter((a) => a.archived) : active
@@ -613,12 +617,10 @@ export default function Habits() {
                 />
               )}
               {selectedLog && (
-                <LogSheet
-                  log={selectedLog}
-                  toggle={() =>
-                    toggle(selectedLog.activityId, selectedLog.date)
-                  }
-                />
+                <DocumentLoader key={selectedLog.id} id={selectedLog.id} kind="log" notes={selectedLog.notes}>
+                  {notes => <LogSheet log={{ ...selectedLog, notes }}
+                    toggle={() => toggle(selectedLog.activityId, selectedLog.date)} />}
+                </DocumentLoader>
               )}
               {selectedDay && selectedEntity && (
                 <div className="habit-sheet-body">

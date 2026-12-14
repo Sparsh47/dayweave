@@ -91,7 +91,7 @@ export function WorkspaceProvider({
   const refresh = useCallback(async () => {
     const rev = ++version.current;
     const next = await request(
-      "/api/workspace?date=" + encodeURIComponent(dateRef.current),
+      "/api/workspace?compact=1&date=" + encodeURIComponent(dateRef.current),
     );
     if (rev === version.current) {
       base.current = next;

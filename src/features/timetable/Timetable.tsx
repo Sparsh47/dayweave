@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { useWorkspace } from '@/components/workspace'
 import { clockMinute, formatClock, formatDuration, localDateKey, shiftDay, slotBounds, slotState, weekBounds, type SlotState } from './engine'
 import Timeline from './Timeline'
+import DocumentLoader from '@/components/document-loader'
 import SlotEditor from './SlotEditor'
 import TimetableDialog from './dialog'
 import FocusTimer from './FocusTimer'
@@ -88,7 +89,11 @@ export default function Timetable() {
       <section className="tt-tool-list">{([{kind:'templates',icon:LayoutTemplate,name:'Day templates'},{kind:'recap',icon:ListChecks,name:'Daily recap'},{kind:'analytics',icon:BarChart3,name:'Weekly analytics'}] as const).map(({kind,icon:Icon,name})=><button key={kind} onClick={()=>show(kind)}><Icon size={16}/>{name}<ArrowRight size={14}/></button>)}</section>
     </aside></div>
     {!tool&&error&&<p role="alert" className="tt-error">{error}</p>}
-    {editor&&<SlotEditor key={'slot' in editor?editor.slot.id:date+':' +editor.minute} slot={'slot'in editor?editor.slot:undefined} day={'slot'in editor?editor.slot.date:date} minute={'minute'in editor?editor.minute:null} preselect={parts.length===3?{kind:parts[1],id:parts[2]}:undefined} onClose={closeEditor}/>}
+    {editor && ('slot' in editor
+      ? <DocumentLoader key={editor.slot.id} kind="slot" id={editor.slot.id} notes={editor.slot.notes}>
+          {notes => <SlotEditor slot={{...editor.slot, notes}} day={editor.slot.date} minute={null} onClose={closeEditor}/>}
+        </DocumentLoader>
+      : <SlotEditor key={date+':'+editor.minute} day={date} minute={editor.minute} preselect={parts.length===3?{kind:parts[1],id:parts[2]}:undefined} onClose={closeEditor}/>)}
     {tool&&<TimetableDialog title={tool==='templates'?'Day templates':tool==='analytics'?'Weekly time by category':'Daily recap'} onClose={()=>setTool(null)}>
       {tool==='templates'&&<div className="tt-form"><div className="tt-templates">{[...builtInTemplates,...data.templates].map(t=><div key={t.id}><span><strong>{t.name}</strong><small>{Array.isArray(t.blocks)?t.blocks.length:0} blocks</small></span><button className="tt-secondary" disabled={busy} onClick={()=>void template('apply',{id:t.id,date})}>Apply</button>{!t.id.startsWith('builtin-')&&<button aria-label={'Delete template '+t.name} className="tt-icon" disabled={busy} onClick={()=>void template('delete',{id:t.id})}><Trash2 size={14}/></button>}</div>)}</div>
         <label>Save this day as a template<input value={templateName} onChange={e=>setTemplateName(e.target.value)} maxLength={80} placeholder="Template name"/></label><button className="tt-primary" disabled={busy||!templateName.trim()||!slots.length} onClick={()=>void template('save',{date,name:templateName})}>Save template</button></div>}

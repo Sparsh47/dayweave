@@ -32,6 +32,7 @@ import type { Editor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { useWorkspace } from "@/components/workspace";
+import DocumentLoader from "@/components/document-loader";
 import RichEditor from "@/components/rich-editor";
 import LinkedItems from "@/components/linked-items";
 import type { WorkspaceData } from "@/lib/workspace-data";
@@ -101,6 +102,7 @@ function Cover({
       {book.cover && book.cover !== failed ? (
         <img
           src={book.cover}
+          loading={small ? "eager" : "lazy"}
           alt=""
           onError={() => setFailed(book.cover || null)}
         />
@@ -195,7 +197,7 @@ function BookForm({ book, onClose }: { book?: Book; onClose: () => void }) {
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean),
-        cover: cover || null,
+        ...(cover !== book?.cover ? { cover: cover || null } : {}),
       });
       onClose();
     } catch (e) {
@@ -305,7 +307,7 @@ function BookForm({ book, onClose }: { book?: Book; onClose: () => void }) {
               Cover image URL
               <input
                 type="url"
-                value={cover.startsWith("data:") ? "" : cover}
+                value={cover.startsWith("http") ? cover : ""}
                 placeholder="https://…"
                 onChange={(e) => setCover(e.target.value)}
               />
@@ -856,9 +858,11 @@ export default function Books() {
   const heading = data.headings.find((h: { id: string }) => h.id === selection);
   const row = data.books.find((b) => b.id === (heading?.bookId || selection));
   const book = row ? fromRow(row) : null;
-  if (book)
+  if (book && row)
     return (
-      <ReadingDesk key={book.id} book={book} headingId={heading?.id || null} />
+      <DocumentLoader key={book.id} kind="book" id={book.id} notes={row.notes}>
+        {notes => <ReadingDesk book={{ ...book, notes }} headingId={heading?.id || null} />}
+      </DocumentLoader>
     );
   return (
     <BookLibrary

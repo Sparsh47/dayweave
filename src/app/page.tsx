@@ -18,7 +18,7 @@ export default async function Page({
   }
   const chosen = params.date;
   const date = validDateKey(chosen) ? chosen : localDateKey();
-  const data = JSON.parse(JSON.stringify(await snapshot(user.id, date)));
+  const data = await snapshot(user.id, date, true);
   return (
     <WorkspaceProvider
       initial={data}

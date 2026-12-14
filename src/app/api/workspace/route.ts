@@ -14,9 +14,10 @@ const failure = (error: string, status: number) =>
 export async function GET(req: Request) {
   const user = await currentUser();
   if (!user) return failure("Sign in to open your workspace.", 401);
-  const date = new URL(req.url).searchParams.get("date");
+  const params = new URL(req.url).searchParams;
+  const date = params.get("date");
   if (!validDateKey(date)) return failure("Choose a valid date.", 400);
-  return Response.json(await snapshot(user.id, date), {
+  return Response.json(await snapshot(user.id, date, params.get("compact") === "1"), {
     headers: { "Cache-Control": "no-store" },
   });
 }

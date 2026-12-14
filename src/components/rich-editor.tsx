@@ -36,6 +36,7 @@ export default function RichEditor({ value, onChange, sourceId, onReady }: Props
   const { openEntity } = useWorkspace();
   const callbacks = useRef({ onChange, onReady, openEntity });
   callbacks.current = { onChange, onReady, openEntity };
+  const emitted = useRef<unknown>(null);
   const frame = useRef<HTMLDivElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const keys = useRef<(e: KeyboardEvent) => boolean>(() => false);
@@ -80,13 +81,17 @@ export default function RichEditor({ value, onChange, sourceId, onReady }: Props
         },
       },
     },
-    onUpdate: ({ editor }) => { callbacks.current.onChange(editor.getJSON()); inspect(editor); },
+    onUpdate: ({ editor }) => {
+      emitted.current = editor.getJSON();
+      callbacks.current.onChange(emitted.current);
+      inspect(editor);
+    },
     onSelectionUpdate: ({ editor }) => inspect(editor),
     onBlur: () => dismiss(),
   });
   useEffect(() => { if (editor) callbacks.current.onReady?.(editor); }, [editor]);
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || value === emitted.current) return;
     const content = value || emptyDoc;
     if (JSON.stringify(editor.getJSON()) !== JSON.stringify(content)) {
       editor.commands.setContent(content, { emitUpdate: false });

@@ -38,8 +38,9 @@ export async function currentUser(): Promise<User | null> {
 
   const token = (await cookies()).get(cookieName)?.value;
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
-  const session = await db.session.findUnique({ where: { tokenHash: tokenHash(token) }, include: { user: true } });
-  return session && session.expiresAt > new Date() ? session.user : null;
+  return db.user.findFirst({
+    where: { sessions: { some: { tokenHash: tokenHash(token), expiresAt: { gt: new Date() } } } },
+  });
 }
 
 export async function registerAccount(email: string, password: string, firstSetup: boolean) {
