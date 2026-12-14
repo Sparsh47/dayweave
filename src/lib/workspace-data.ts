@@ -12,12 +12,13 @@ import type {
 import type { Preferences } from "./preferences";
 
 type Row<T> = { [K in keyof T]: T[K] extends Date ? string : T[K] };
-export type View = "home" | "habits" | "timetable" | "books" | "settings";
+export type View = "home" | "habits" | "timetable" | "books" | "journal" | "settings";
 export const views: View[] = [
   "home",
   "habits",
   "timetable",
   "books",
+  "journal",
   "settings",
 ];
 export type WorkspaceData = {
@@ -29,6 +30,6 @@ export type WorkspaceData = {
   slots: Row<TimeSlot>[];
   rules: Row<TaskRule>[];
   templates: Row<DayTemplate>[];
-  entities: Row<Entity>[];
+  entities: (Row<Entity> & { truncated?: boolean })[];
   links: Row<EntityLink>[];
 };

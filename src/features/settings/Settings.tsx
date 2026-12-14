@@ -229,7 +229,7 @@ function Backup() {
             <Dialog.Title>Restore this workspace?</Dialog.Title>
             <Dialog.Description>
               Importing <strong>{file?.name}</strong> will replace your current
-              habits, timetable, books, links, and preferences. Export a backup
+              daily journal, habits, timetable, books, links, and preferences. Export a backup
               first if you want to keep them.
             </Dialog.Description>
             <div className="dw-pref-dialog-actions">
@@ -416,6 +416,7 @@ export default function Settings() {
                 value={prefs.landing}
                 choices={[
                   ["home", "Overview"],
+                  ["journal", "Journal"],
                   ["habits", "Habits"],
                   ["timetable", "Timetable"],
                   ["books", "Books"],

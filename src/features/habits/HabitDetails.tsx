@@ -325,7 +325,7 @@ export function LogSheet({
         </button>
       </div>
       <h3>
-        <Pencil size={16} /> Daily journal
+        <Pencil size={16} /> Habit journal
       </h3>
       <RichEditor
         value={doc}

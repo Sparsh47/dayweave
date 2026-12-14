@@ -61,6 +61,7 @@ Web Push works while the app is closed. The scheduler checks every minute, and d
 ![The Dayweave overview showing five time blocks, a habit check-in list, and the current book.](docs/images/overview.png)
 
 - **Plan a block.** In **Quick add → Timetable block**, choose a start and duration or keep the task flexible. Add a recurrence and an optional habit or book. The timetable shows the active countdown and marks elapsed, unchecked blocks as skipped after your chosen grace period. You can complete a past block, add a reason, reuse a day template, or run a focus timer.
+- **Write about your day.** Open **Journal** or **Quick add → Journal entry** and pick any date. Write a private plain-text entry, even on a day with no plans or habits. Entries save as you type and when you switch days. Look for **Saved** before closing the app. Use recent entries, the calendar, or workspace search to revisit a day. If two devices edit the same entry, you can review the saved version before choosing which to keep.
 - **Record what you practiced.** Click a habit cell to check it off. Open its journal to write a dated entry with formatted text, images, code, and linked items. Monthly progress uses checked days against each habit’s target. A target longer than the month uses the number of days available. Extra check-ins count toward the activity total once a goal is met and each habit earns up to 100% toward the monthly summary.
 - **Turn reading into a map.** Choose chapters or pages and enter the book’s total. Use **Finish chapter** or **Read through page** in the book to update its percentage. Reaching the total marks the book completed. You can correct counts in **Edit book**. Older books keep their saved percentage until you enter counts. Structure reading notes with headings. A Summary block supplies the map node's description, with the opening paragraph or list item as a fallback. Switch between notes, map, and split views. Click a node to focus its heading, move nodes, collapse branches, or export the map as SVG or PNG.
 - **Follow a connection.** Type `[[` in a rich-text editor to find an item. Use `/` to insert a heading, summary, list, image, or code block. The Linked Items picker works alongside the editor, and Backlinks shows incoming references. **⌘K / Ctrl+K** searches across the workspace.
@@ -80,6 +81,8 @@ Open **Settings → Backup & restore**. A JSON download preserves stable IDs, no
 Restore replaces the signed-in account’s workspace in a database transaction. An invalid archive leaves the current data intact. Account credentials and sessions stay with their installation. Locally embedded images travel with the notes. Images that reference external URLs retain those URLs.
 
 ## Development
+
+For Vercel deployments, choose a function region near PostgreSQL to keep database round trips short. This repository sets `icn1` (Seoul) in `vercel.json` for the current Supabase region. Change it if your database is elsewhere.
 
 Use Node.js 22.12 or newer and a running PostgreSQL database. Set `DATABASE_URL` in `.env` to the database you want to use.
 

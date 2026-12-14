@@ -102,7 +102,8 @@ export default function Dashboard() {
   const done = slots.filter((s) => s.done).length,
     book = data.books.find((b) => b.status === "Reading");
   const allEmpty =
-    !data.activities.length && !data.slots.length && !data.books.length;
+    !data.activities.length && !data.slots.length && !data.books.length &&
+    !data.entities.some(e => e.kind === "date" && e.summary);
   const hist = Array.from(
     { length: 7 },
     (_, i) => {

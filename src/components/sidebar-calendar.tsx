@@ -26,6 +26,7 @@ export default function SidebarCalendar() {
     start: startOfWeek(month, opts),
     end: endOfWeek(endOfMonth(month), opts),
   });
+  const recorded = new Set(data.entities.filter(e => e.kind === "date" && e.summary).map(e => e.date));
   const labels = opts.weekStartsOn
     ? ["M", "T", "W", "T", "F", "S", "S"]
     : ["S", "M", "T", "W", "T", "F", "S"];
@@ -59,6 +60,8 @@ export default function SidebarCalendar() {
               key={key}
               aria-label={format(day, "EEEE, MMMM d, yyyy")}
               aria-pressed={key === date}
+              data-journal={recorded.has(key) || undefined}
+              title={recorded.has(key) ? "Journal entry" : undefined}
               className={
                 key === date
                   ? "selected"

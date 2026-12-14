@@ -19,7 +19,8 @@ const logFields = Prisma.sql`id, "userId", "activityId", date, done, "createdAt"
 const slotFields = Prisma.sql`id, "userId", "ruleId", date, title, category, "startMinute", duration,
   done, "activityId", "bookId", "createdAt", "updatedAt", ${smallNotes}`;
 const entityFields = Prisma.sql`id, "userId", kind, title, date, "createdAt", "updatedAt",
-  CASE WHEN kind IN ('date', 'log') THEN summary ELSE left(summary, 180) END AS summary`;
+  CASE WHEN kind = 'log' THEN summary WHEN kind = 'date' THEN left(summary, 512) ELSE left(summary, 180) END AS summary,
+  (kind = 'date' AND length(summary) > 512) AS truncated`;
 
 // One statement gives every collection the same PostgreSQL read snapshot.
 // Keep the complete representation for callers of the original workspace API.
@@ -66,8 +67,8 @@ export async function snapshot(userId: string, date: string, compact = false) {
 export async function readLogChange(userId: string, id: string) {
   const [change] = await db.$queryRaw<WorkspaceChange[]>`
     SELECT row_to_json(l) AS log,
-      (SELECT json_agg(e) FROM "Entity" e WHERE e."userId" = ${userId}
-        AND (e.id = l.id OR (e.kind = 'date' AND e.date = l.date))) AS entities,
+      (SELECT json_agg(e) FROM (SELECT ${entityFields} FROM "Entity"
+        WHERE "userId" = ${userId} AND (id = l.id OR (kind = 'date' AND date = l.date))) e) AS entities,
       ARRAY[l.id] AS "linkSources",
       COALESCE((SELECT json_agg(k) FROM "EntityLink" k
         WHERE k."userId" = ${userId} AND k."sourceId" = l.id), '[]') AS links

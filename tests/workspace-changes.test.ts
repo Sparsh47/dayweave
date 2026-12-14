@@ -9,7 +9,7 @@ import { applyChange } from "@/lib/workspace-changes";
 const database = process.env.DAYWEAVE_TEST_POSTGRES_URL;
 test("compact snapshots and confirmed changes agree across recurring tasks, check-ins and book edits", {
   skip: !database && "Requires a local PostgreSQL test database.",
-}, async () => {
+}, async (t) => {
   const schema = "dayweave_changes_" + randomUUID().replaceAll("-", "");
   const url = new URL(database!);
   url.searchParams.set("schema", schema);
@@ -24,6 +24,29 @@ test("compact snapshots and confirmed changes agree across recurring tasks, chec
     const { habitAction } = await import("@/features/habits/server");
     const { timetableAction } = await import("@/features/timetable/server");
     const { id } = await db.user.create({ data: { email: "sample@example.test", passwordHash: "unused" } });
+    await t.test("daily entries work without habits, preserve both sides of conflicts and stay private", async () => {
+      const { saveJournal } = await import("@/features/journal/server");
+      const friend = await db.user.create({ data: { email: "other@example.test", passwordHash: "unused" } });
+      const date = "2026-12-01";
+      const text = "One line.\n".repeat(200);
+      const first = await saveJournal(id, { date, text, previous: "" });
+      assert.equal(first.conflict, false);
+      const retry = await saveJournal(id, { date, text, previous: "" });
+      assert.equal(retry.conflict, false);
+      const preview = (await snapshot(id, date, true)).entities[0];
+      assert.equal(preview.truncated, true);
+      assert.equal(preview.summary, text.slice(0, 512));
+      assert.equal((await snapshot(id, date)).entities[0].summary, text);
+      const other = await saveJournal(friend.id, { date, text: "Separate", previous: "" });
+      assert.notEqual(other.day.id, first.day.id);
+      const writes = await Promise.all(["First", "Second"].map(value =>
+        saveJournal(id, { date, text: value, previous: text })));
+      assert.equal(writes.filter(w => w.conflict).length, 1);
+      assert.equal(writes[0].day.summary, writes[1].day.summary);
+      const cleared = await saveJournal(id, { date, text: "", previous: writes[0].day.summary });
+      assert.equal(cleared.day.summary, "");
+      assert.equal((await snapshot(friend.id, date)).entities[0].summary, "Separate");
+    });
     const day = "2026-12-14";
     const habit = await habitAction(id, "habit.saveActivity", { name: "Take notes" });
     await timetableAction(id, "time.create", {

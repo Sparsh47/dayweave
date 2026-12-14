@@ -1,0 +1,103 @@
+.daily-journal { max-width: 1160px; margin-inline: auto; }
+.journal-header, .journal-navigation, .journal-paper header, .journal-paper footer,
+.journal-state, .journal-recent h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.journal-header, .journal-paper header, .journal-paper footer { justify-content: space-between; }
+.journal-header { flex-wrap: wrap; margin: 0 0 1.4rem; }
+.journal-header h1, .journal-paper h2 {
+  font: 400 clamp(2.5rem, 4.3vw, 3.6rem)/1.1 var(--serif);
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.journal-navigation { gap: 0.25rem; }
+.journal-navigation button, .journal-picker {
+  display: grid;
+  place-items: center;
+  padding: 0 0.65rem;
+  height: 38px;
+  min-width: 38px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--accent);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.journal-picker { position: relative; overflow: hidden; }
+.journal-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.journal-picker input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.journal-picker:focus-within { outline: 2px solid var(--accent); }
+.journal-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(215px, 26%); gap: var(--gap); }
+.journal-main { min-width: 0; }
+.journal-paper, .journal-recent {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  align-self: start;
+}
+.journal-paper {
+  padding: clamp(20px, 3.6vw, 48px);
+  padding-bottom: 16px;
+  margin-bottom: var(--gap);
+}
+.journal-paper header { align-items: start; margin-bottom: 1.25rem; }
+.journal-paper h2 { margin-top: 0.45rem; font-size: clamp(2rem, 3.5vw, 3rem); }
+.journal-paper .eyebrow, .journal-state { color: var(--accent); }
+.journal-state { gap: 0.25rem; font-size: 0.78rem; white-space: nowrap; }
+.journal-paper textarea {
+  display: block;
+  width: 100%;
+  min-height: clamp(300px, 48dvh, 660px);
+  resize: vertical;
+  background: repeating-linear-gradient(transparent 0 calc(2.1rem - 1px), color-mix(in srgb, var(--line) 65%, transparent) calc(2.1rem - 1px) 2.1rem);
+  padding: 0 0.1rem;
+  border: none;
+  font-size: 1.05rem;
+  line-height: 2.1rem;
+  color: var(--ink);
+  caret-color: var(--accent);
+}
+.journal-paper textarea:focus { outline: none; }
+.journal-paper:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.journal-paper footer { margin-top: 1rem; font-size: 0.78rem; color: var(--muted); }
+.journal-paper footer button { min-height: 36px; }
+.journal-paper footer button:disabled { cursor: default; }
+.journal-conflict { padding: 1rem; border-radius: 8px; background: var(--tint); overflow-wrap: anywhere; }
+.journal-conflict p { white-space: pre-wrap; margin: 0.7rem 0; }
+.journal-conflict button { margin-right: 1rem; }
+.journal-recent { padding: 1.2rem 0.75rem 0.75rem; }
+.journal-recent h2 { font-size: 0.92rem; margin: 0 0.55rem 0.9rem; font-weight: 600; }
+.journal-recent h2 svg { color: var(--accent); }
+.journal-recent button {
+  text-align: left;
+  width: 100%;
+  padding: 0.85rem 0.65rem;
+  border-radius: 8px;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+}
+.journal-recent button[aria-current], .journal-recent button:hover, .journal-navigation button:hover, .journal-picker:hover { color: var(--accent); background: var(--tint); }
+.journal-recent p, .journal-recent button span { color: var(--muted); font-size: 0.8rem; }
+.journal-recent p { margin: 0.55rem; }
+.journal-recent button span { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 950px) {
+  .journal-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 540px) {
+  .journal-header { gap: 1rem; margin-bottom: 1rem; }
+  .journal-navigation { width: 100%; }
+  .journal-navigation button, .journal-picker { height: 42px; min-width: 44px; }
+  .journal-navigation button:nth-child(2) { flex: 1; }
+  .journal-paper { padding: 1.1rem; }
+}

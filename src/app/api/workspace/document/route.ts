@@ -11,6 +11,10 @@ export async function GET(request: Request) {
   const headers = { "Cache-Control": "private, no-store" };
   const where = { id, userId: user.id };
   const select = { notes: true };
+  if (kind === "journal") {
+    const day = await db.entity.findFirst({ where: { ...where, kind: "date" }, select: { summary: true } });
+    return day ? Response.json(day, { headers }) : new Response(null, { status: 404 });
+  }
   if (kind === "cover") {
     const book = await db.book.findFirst({
       where: { ...where, id: Buffer.from(id, "hex").toString("utf8") },

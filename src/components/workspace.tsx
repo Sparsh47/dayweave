@@ -55,12 +55,16 @@ async function request(path: string, init?: RequestInit) {
 export function WorkspaceProvider({
   initial,
   initialDate,
+  initialView,
+  initialSelection,
   local,
   email,
   children,
 }: {
   initial: WorkspaceData;
   initialDate: string;
+  initialView?: string;
+  initialSelection: string | null;
   local: boolean;
   email: string;
   children: ReactNode;
@@ -72,11 +76,9 @@ export function WorkspaceProvider({
   const [date, setDay] = useState(initialDate),
     dateRef = useRef(initialDate);
   const [view, setView] = useState<View>(
-    views.includes(initial.settings.landing as View)
-      ? (initial.settings.landing as View)
-      : "home",
+    views.includes(initialView as View) ? initialView as View : initial.settings.landing as View,
   );
-  const [selection, setSelection] = useState<string | null>(null);
+  const [selection, setSelection] = useState<string | null>(initialSelection);
   const [notice, notify] = useState("");
   const version = useRef(0);
   const paint = useCallback(
@@ -161,6 +163,11 @@ export function WorkspaceProvider({
       const e = base.current.entities.find((x) => x.id === id);
       if (!e) {
         notify("This item is no longer available.");
+        return;
+      }
+      if (e.kind === "date" && e.date && e.summary) {
+        navigate("journal");
+        setDate(e.date);
         return;
       }
       navigate(

@@ -7,6 +7,7 @@ import { timetableAction } from "@/features/timetable/server";
 import { habitAction } from "@/features/habits/server";
 import { bookAction } from "@/features/books/server";
 import { linkAction } from "@/features/links/server";
+import { saveJournal } from "@/features/journal/server";
 import { addSampleDay } from "@/lib/sample";
 export const dynamic = "force-dynamic";
 const failure = (error: string, status: number) =>
@@ -37,6 +38,11 @@ export async function POST(req: Request) {
   const { action, payload } = body;
   const compact = body.compact === true;
   try {
+    if (action === "journal.save") {
+      const { day, conflict } = await saveJournal(user.id, payload);
+      const result = { id: day.id, conflict, ...(conflict && { saved: day.summary }) };
+      return Response.json(compact ? { result, changes: { entities: [day] } } : result);
+    }
     if (action === "settings.save") {
       const result = await db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${user.id}, 2))::text`;

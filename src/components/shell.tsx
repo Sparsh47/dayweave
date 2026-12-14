@@ -15,6 +15,7 @@ import {
   PanelLeftOpen,
   SquarePen,
   NotebookTabs,
+  NotebookPen,
   Check,
   Menu,
   LogOut,
@@ -24,18 +25,32 @@ import { useWorkspace } from "./workspace";
 import { Button } from "./ui/button";
 import {DeviceProvider} from "@/features/settings/DeviceSettings";
 import {forgetSignedOutDevice, logoutEndpoint} from "@/features/settings/device-reminders";
+import Journal, { type JournalHandle } from "@/features/journal/Journal";
 import SidebarCalendar from "./sidebar-calendar";
 import Dashboard from "./dashboard";
 import CommandPalette from "./command-palette";
-const Habits = dynamic(() => import("@/features/habits/Habits"));
-const Timetable = dynamic(() => import("@/features/timetable/Timetable"));
-const Books = dynamic(() => import("@/features/books/Books"));
-const Settings = dynamic(() => import("@/features/settings/Settings"));
+const pages = {
+  habits: () => import("@/features/habits/Habits"),
+  timetable: () => import("@/features/timetable/Timetable"),
+  books: () => import("@/features/books/Books"),
+  settings: () => import("@/features/settings/Settings"),
+};
+function loading() {
+  return <div className="view-loading" role="status">Opening…</div>;
+}
+const Habits = dynamic(pages.habits, { loading });
+const Timetable = dynamic(pages.timetable, { loading });
+const Books = dynamic(pages.books, { loading });
+const Settings = dynamic(pages.settings, { loading });
+function prepareView(view: View) {
+  if (view !== "home" && view !== "journal") void pages[view]().catch(() => {});
+}
 const nav = [
   { id: "home", name: "Overview", icon: LayoutDashboard },
   { id: "timetable", name: "Timetable", icon: CalendarDays },
-  { id: "habits", name: "Habit tracker", icon: ListChecks },
-  { id: "books", name: "Book library", icon: LibraryBig },
+  { id: "habits", name: "Habit tracker", short: "Habits", icon: ListChecks },
+  { id: "journal", name: "Journal", icon: NotebookPen },
+  { id: "books", name: "Book library", short: "Books", icon: LibraryBig },
   { id: "settings", name: "Settings", icon: Settings2 },
 ] as const;
 export default function Shell() {
@@ -48,6 +63,7 @@ function WorkspaceShell() {
     [search, setSearch] = useState(false),
     [add, setAdd] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const journal = useRef<JournalHandle>(null);
   const addRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setCollapsed(localStorage.getItem("dayweave:sidebar") === "collapsed");
@@ -82,19 +98,22 @@ function WorkspaceShell() {
     (x) =>
       x.id === "home" ||
       x.id === "settings" ||
+      x.id === "journal" ||
       data.settings.modules.includes(x.id),
   );
-  function sidebarLink(item: (typeof nav)[number]) {
+  function sidebarLink(item: (typeof nav)[number], short = false) {
     return (
       <button
         key={item.id}
         title={item.name}
         aria-current={view === item.id ? "page" : undefined}
         className={"nav-item " + (view === item.id ? "chosen" : "")}
+        onPointerEnter={() => prepareView(item.id)}
+        onFocus={() => prepareView(item.id)}
         onClick={() => visit(item.id)}
       >
         <item.icon size={18} strokeWidth={1.7} />
-        <span>{item.name}</span>
+        <span>{short && "short" in item ? item.short : item.name}</span>
       </button>
     );
   }
@@ -102,6 +121,12 @@ function WorkspaceShell() {
     if (loggingOut) return;
     setLoggingOut(true);
     try {
+      if (journal.current && !(await journal.current.flush())) {
+        notify("Save your journal draft before logging out.");
+        setLoggingOut(false);
+        visit("journal");
+        return;
+      }
       const owner = data.entities[0]?.userId || email;
       const endpoint = await logoutEndpoint(owner).catch(() => undefined);
       const response = await fetch("/api/auth", {
@@ -145,9 +170,9 @@ function WorkspaceShell() {
         <div className="sidebar-inner">
           <p className="nav-label">Workspace</p>
           <nav aria-label="Workspace">
-            {visible.filter((i) => i.id !== "settings").map(sidebarLink)}
+            {visible.filter((i) => i.id !== "settings").map(item => sidebarLink(item))}
           </nav>
-          <div className="side-tools">{sidebarLink(nav[4])}</div>
+          <div className="side-tools">{visible.filter(i => i.id === "settings").map(item => sidebarLink(item))}</div>
           <SidebarCalendar />
         </div>
         <div className="owner">
@@ -206,7 +231,7 @@ function WorkspaceShell() {
             <strong>{nav.find((i) => i.id === view)?.name}</strong>
           </div>
           <div className="top-actions">
-            <button className="search-trigger" onClick={() => setSearch(true)}>
+            <button className="search-trigger" aria-label="Search workspace" onClick={() => setSearch(true)}>
               <Search size={15} />
               <span>Search workspace</span>
               <kbd>⌘ K</kbd>
@@ -227,6 +252,10 @@ function WorkspaceShell() {
                     <Check size={16} />
                     Habit
                   </button>
+                  <button onClick={() => visit("journal")}>
+                    <NotebookPen size={16} />
+                    Journal entry
+                  </button>
                   <button onClick={() => visit("books", "new")}>
                     <SquarePen size={16} />
                     Book
@@ -244,6 +273,7 @@ function WorkspaceShell() {
           </div>
         </header>
         <main id="main-content" className="main-content">
+          <Journal ref={journal} />
           {view === "home" ? (
             <Dashboard />
           ) : view === "habits" ? (
@@ -252,13 +282,13 @@ function WorkspaceShell() {
             <Timetable />
           ) : view === "books" ? (
             <Books />
-          ) : (
+          ) : view === "settings" ? (
             <Settings />
-          )}
+          ) : null}
         </main>
       </div>
       <nav className="bottom-nav" aria-label="Mobile navigation">
-        {visible.map(sidebarLink)}
+        {visible.map(item => sidebarLink(item, true))}
       </nav>
       <CommandPalette open={search} onOpenChange={setSearch} />
     </div>

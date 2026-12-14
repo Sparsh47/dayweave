@@ -250,6 +250,17 @@ textarea {
   background: var(--accent);
   color: var(--on-accent);
 }
+.mini-grid [data-journal] { position: relative; }
+.mini-grid [data-journal]::after {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  bottom: 1px;
+  border-radius: 50%;
+  background: currentColor;
+  left: calc(50% - 2px);
+}
 .mini-grid .outside {
   color: var(--muted);
   opacity: 0.6;
@@ -291,6 +302,13 @@ textarea {
 }
 .owner button {
   margin-left: auto;
+}
+.view-loading, .editor-loading {
+  margin: 2rem auto;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--muted);
 }
 .main-column {
   min-width: 0;
@@ -1104,6 +1122,14 @@ textarea {
     width: 3px;
   }
 }
+@media (max-width: 950px) {
+  .crumb > span,
+  .crumb > svg,
+  .search-trigger span,
+  .search-trigger kbd {
+    display: none;
+  }
+}
 @media (max-width: 760px) {
   :root {
     --sidebar-size: 0px;
@@ -1150,9 +1176,7 @@ textarea {
     height: 55px;
     padding: 0 15px;
   }
-  .desktop-toggle,
-  .crumb > span,
-  .crumb > svg {
+  .desktop-toggle {
     display: none;
   }
   .mobile-toggle {
@@ -1165,10 +1189,6 @@ textarea {
     border: 0;
     background: transparent;
     padding: 0 5px;
-  }
-  .search-trigger span,
-  .search-trigger kbd {
-    display: none;
   }
   .primary-button {
     min-height: 34px;

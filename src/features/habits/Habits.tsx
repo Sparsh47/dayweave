@@ -624,6 +624,12 @@ export default function Habits() {
               )}
               {selectedDay && (
                 <div className="habit-sheet-body">
+                  <button className="habit-jump" onClick={() => {
+                    selectDate(selectedDay);
+                    navigate("journal");
+                  }}>
+                    Open daily journal <NotebookPen size={16} />
+                  </button>
                   <h3>Daily habits</h3>
                   {active.length === 0 && <p>No active habits.</p>}
                   {active.map((a) => (

@@ -22,6 +22,8 @@ export default async function Page({
   return (
     <WorkspaceProvider
       initial={data}
+      initialView={typeof params.view === "string" ? params.view : undefined}
+      initialSelection={typeof params.item === "string" ? params.item : null}
       initialDate={date}
       local={localMode()}
       email={user.email}

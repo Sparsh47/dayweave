@@ -24,7 +24,7 @@ export async function addSampleDay(userId: string, date: string) {
   return db.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"sample:" + userId}, 0))`;
     // Browsing dates creates empty date identities. Personal content always takes precedence.
-    const occupied = await tx.entity.findFirst({ where: { userId, kind: { not: "date" } }, select: { id: true } })
+    const occupied = await tx.entity.findFirst({ where: { userId, OR: [{ kind: { not: "date" } }, { summary: { not: "" } }] }, select: { id: true } })
       || await tx.taskRule.findFirst({ where: { userId }, select: { id: true } })
       || await tx.dayTemplate.findFirst({ where: { userId }, select: { id: true } })
       || await tx.entityLink.findFirst({ where: { userId }, select: { id: true } });

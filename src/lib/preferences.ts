@@ -29,7 +29,7 @@ export function readPreferences(input: unknown): Preferences {
     density: ["compact", "comfortable", "cozy"],
     timeFormat: ["12h", "24h"],
     weekStart: ["monday", "sunday"],
-    landing: ["home", "timetable", "habits", "books"],
+    landing: ["home", "timetable", "habits", "books", "journal"],
     motion: ["full", "reduced", "none"],
   };
   for (const [name, values] of Object.entries(enums))
